@@ -1,0 +1,196 @@
+"""账号模块接口用例：TC-AUTH-001 ~ TC-AUTH-028"""
+
+import time
+
+import pytest
+
+
+def register(api, username, password):
+    return api.post("/auth/register", json={"username": username, "password": password})
+
+
+def login(api, username, password):
+    return api.post("/auth/login", json={"username": username, "password": password})
+
+
+def code_of(resp):
+    try:
+        return resp.json()["detail"]["code"]
+    except (KeyError, ValueError):
+        return None
+
+
+@pytest.mark.case_id("TC-AUTH-001")
+def test_register_success(api):
+    r = register(api, "qa_auto01", "Passw0rd1")
+    assert r.status_code == 201
+    assert r.json()["username"] == "qa_auto01"
+    assert isinstance(r.json()["user_id"], int)
+
+
+@pytest.mark.case_id("TC-AUTH-002")
+def test_register_duplicate(api):
+    register(api, "qa_dup", "Passw0rd1")
+    r = register(api, "qa_dup", "Passw0rd1")
+    assert r.status_code == 409
+    assert code_of(r) == "USER_EXISTS"
+
+
+@pytest.mark.case_id("TC-AUTH-003")
+@pytest.mark.parametrize("name,ok", [("abc", True), ("a" * 20, True),
+                                     ("ab", False), ("a" * 21, False)])
+def test_username_length_boundary(api, name, ok):
+    r = register(api, name, "Passw0rd1")
+    if ok:
+        assert r.status_code == 201
+    else:
+        assert r.status_code == 400
+        assert code_of(r) == "USERNAME_INVALID"
+
+
+@pytest.mark.case_id("TC-AUTH-004")
+def test_username_invalid_chars(api):
+    for name in ("马子涵", "qa test", "qa@test", "qa-test"):
+        r = register(api, name, "Passw0rd1")
+        assert r.status_code == 400, name
+        assert code_of(r) == "USERNAME_INVALID"
+
+
+@pytest.mark.case_id("TC-AUTH-005")
+@pytest.mark.parametrize("pwd,ok", [("Passw0rd", True), ("Pass012", False),
+                                    ("12345678", False), ("abcdefgh", False)])
+def test_password_strength(api, pwd, ok):
+    r = register(api, "qa_pwd_" + pwd[:4], pwd)
+    if ok:
+        assert r.status_code == 201
+    else:
+        assert r.status_code == 400
+        assert code_of(r) == "PASSWORD_WEAK"
+
+
+@pytest.mark.case_id("TC-AUTH-006")
+def test_password_too_long(api):
+    r = register(api, "qa_longpwd", "Passw0rd" + "a1" * 13)
+    assert r.status_code == 400
+    assert code_of(r) == "PASSWORD_WEAK"
+
+
+@pytest.mark.case_id("TC-AUTH-007")
+def test_register_missing_field(api):
+    r = api.post("/auth/register", json={"username": "qa_field"})
+    assert r.status_code == 422
+
+
+@pytest.mark.case_id("TC-AUTH-008")
+def test_register_creates_player(api, user):
+    r = api.get("/player", headers=user["headers"])
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["level"], body["exp"], body["gold"]) == (1, 0, 0)
+
+
+@pytest.mark.case_id("TC-AUTH-009")
+def test_login_success(api, login):
+    assert login["token"]
+    assert api.get("/auth/profile", headers=login["headers"]).status_code == 200
+
+
+@pytest.mark.case_id("TC-AUTH-010")
+def test_login_uniform_error(api, login):
+    wrong = login_(api, "tester", "WrongPass1")
+    missing = login_(api, "nobody_here", "WrongPass1")
+    assert wrong.status_code == missing.status_code == 401
+    assert code_of(wrong) == code_of(missing) == "BAD_CREDENTIALS"
+    assert wrong.json()["detail"]["message"] == missing.json()["detail"]["message"]
+
+
+def login_(api, u, p):
+    return api.post("/auth/login", json={"username": u, "password": p})
+
+
+@pytest.mark.case_id("TC-AUTH-011")
+def test_four_failures_then_success(api, login):
+    for _ in range(4):
+        login_(api, "tester", "WrongPass1")
+    r = login_(api, "tester", "Passw0rd1")
+    assert r.status_code == 200
+
+
+@pytest.mark.case_id("TC-AUTH-012")
+def test_account_locked_after_five_failures(api, login):
+    for _ in range(5):
+        login_(api, "tester", "WrongPass1")
+    r = login_(api, "tester", "Passw0rd1")
+    assert r.status_code == 423
+    assert code_of(r) == "ACCOUNT_LOCKED"
+
+
+@pytest.mark.case_id("TC-AUTH-013")
+def test_locked_account_recovers_after_reset(api, login):
+    for _ in range(5):
+        login_(api, "tester", "WrongPass1")
+    assert login_(api, "tester", "Passw0rd1").status_code == 423
+    api.post("/_reset")
+    assert login_(api, "tester", "Passw0rd1").status_code == 200
+
+
+@pytest.mark.case_id("TC-AUTH-014")
+def test_token_grants_access(api, login):
+    r = api.get("/auth/profile", headers=login["headers"])
+    assert r.status_code == 200
+    assert r.json()["username"] == "tester"
+
+
+@pytest.mark.case_id("TC-AUTH-015")
+def test_multi_login_tokens_both_valid(api, login):
+    r = login_(api, "tester", "Passw0rd1")
+    token2 = r.json()["token"]
+    assert token2 != login["token"]
+    for t in (login["token"], token2):
+        assert api.get("/auth/profile", headers={"Authorization": f"Bearer {t}"}).status_code == 200
+
+
+@pytest.mark.case_id("TC-AUTH-016")
+def test_token_ttl_is_120_minutes(api, login):
+    body = login_(api, "tester", "Passw0rd1").json()
+    from datetime import datetime, timezone
+    exp = datetime.fromisoformat(body["expires_at"])
+    delta = (exp - datetime.now(timezone.utc)).total_seconds()
+    assert 119 * 60 <= delta <= 120 * 60
+
+
+@pytest.mark.case_id("TC-AUTH-017")
+def test_logout_invalidates_token(api, login):
+    assert api.post("/auth/logout", headers=login["headers"]).status_code == 200
+    r = api.get("/auth/profile", headers=login["headers"])
+    assert r.status_code == 401
+    assert code_of(r) == "TOKEN_INVALID"
+
+
+@pytest.mark.case_id("TC-AUTH-018")
+def test_logout_twice(api, login):
+    api.post("/auth/logout", headers=login["headers"])
+    r = api.post("/auth/logout", headers=login["headers"])
+    assert r.status_code == 401
+    assert r.status_code != 500
+
+
+@pytest.mark.case_id("TC-AUTH-019")
+def test_profile_without_token(api):
+    r = api.get("/auth/profile")
+    assert r.status_code == 401
+    assert code_of(r) == "TOKEN_MISSING"
+
+
+@pytest.mark.case_id("TC-AUTH-020")
+def test_profile_with_fake_token(api):
+    r = api.get("/auth/profile", headers={"Authorization": "Bearer abcdef123456"})
+    assert r.status_code == 401
+    assert code_of(r) == "TOKEN_INVALID"
+
+
+@pytest.mark.case_id("TC-AUTH-021")
+def test_profile_with_bad_auth_scheme(api):
+    r = api.get("/auth/profile", headers={"Authorization": "Basic xxx"})
+    assert r.status_code == 401
+    assert code_of(r) == "TOKEN_MISSING"

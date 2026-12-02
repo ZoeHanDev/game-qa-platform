@@ -1,0 +1,704 @@
+{
+ "TC-AUTH-001": {
+  "status": "通过",
+  "test": "test_register_success",
+  "duration": 0.123,
+  "message": ""
+ },
+ "TC-AUTH-002": {
+  "status": "通过",
+  "test": "test_register_duplicate",
+  "duration": 0.124,
+  "message": ""
+ },
+ "TC-AUTH-003": {
+  "status": "通过",
+  "test": "test_username_length_boundary[aaaaaaaaaaaaaaaaaaaaa-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-004": {
+  "status": "通过",
+  "test": "test_username_length_boundary[aaaaaaaaaaaaaaaaaaaaa-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-005": {
+  "status": "通过",
+  "test": "test_username_length_boundary[aaaaaaaaaaaaaaaaaaaaa-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-006": {
+  "status": "通过",
+  "test": "test_username_length_boundary[aaaaaaaaaaaaaaaaaaaaa-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-007": {
+  "status": "通过",
+  "test": "test_username_invalid_chars",
+  "duration": 0.009,
+  "message": ""
+ },
+ "TC-AUTH-008": {
+  "status": "通过",
+  "test": "test_username_invalid_chars",
+  "duration": 0.009,
+  "message": ""
+ },
+ "TC-AUTH-009": {
+  "status": "通过",
+  "test": "test_password_strength[abcdefgh-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-010": {
+  "status": "通过",
+  "test": "test_password_strength[abcdefgh-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-011": {
+  "status": "通过",
+  "test": "test_password_strength[abcdefgh-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-012": {
+  "status": "通过",
+  "test": "test_password_strength[abcdefgh-False]",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-013": {
+  "status": "通过",
+  "test": "test_password_too_long",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-014": {
+  "status": "通过",
+  "test": "test_register_missing_field",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-AUTH-015": {
+  "status": "通过",
+  "test": "test_register_creates_player",
+  "duration": 0.014,
+  "message": ""
+ },
+ "TC-AUTH-016": {
+  "status": "通过",
+  "test": "test_login_success",
+  "duration": 0.014,
+  "message": ""
+ },
+ "TC-AUTH-017": {
+  "status": "通过",
+  "test": "test_login_uniform_error",
+  "duration": 0.127,
+  "message": ""
+ },
+ "TC-AUTH-018": {
+  "status": "通过",
+  "test": "test_four_failures_then_success",
+  "duration": 0.624,
+  "message": ""
+ },
+ "TC-AUTH-019": {
+  "status": "通过",
+  "test": "test_account_locked_after_five_failures",
+  "duration": 0.568,
+  "message": ""
+ },
+ "TC-AUTH-020": {
+  "status": "通过",
+  "test": "test_locked_account_recovers_after_reset",
+  "duration": 0.948,
+  "message": ""
+ },
+ "TC-AUTH-021": {
+  "status": "通过",
+  "test": "test_token_grants_access",
+  "duration": 0.015,
+  "message": ""
+ },
+ "TC-AUTH-022": {
+  "status": "通过",
+  "test": "test_multi_login_tokens_both_valid",
+  "duration": 0.229,
+  "message": ""
+ },
+ "TC-AUTH-023": {
+  "status": "通过",
+  "test": "test_token_ttl_is_120_minutes",
+  "duration": 0.147,
+  "message": ""
+ },
+ "TC-AUTH-024": {
+  "status": "通过",
+  "test": "test_logout_invalidates_token",
+  "duration": 0.041,
+  "message": ""
+ },
+ "TC-AUTH-025": {
+  "status": "通过",
+  "test": "test_logout_twice",
+  "duration": 0.032,
+  "message": ""
+ },
+ "TC-AUTH-026": {
+  "status": "通过",
+  "test": "test_profile_without_token",
+  "duration": 0.011,
+  "message": ""
+ },
+ "TC-AUTH-027": {
+  "status": "通过",
+  "test": "test_profile_with_fake_token",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-AUTH-028": {
+  "status": "通过",
+  "test": "test_profile_with_bad_auth_scheme",
+  "duration": 0.009,
+  "message": ""
+ },
+ "TC-INV-001": {
+  "status": "通过",
+  "test": "test_empty_bag",
+  "duration": 0.015,
+  "message": ""
+ },
+ "TC-INV-002": {
+  "status": "通过",
+  "test": "test_add_item",
+  "duration": 0.046,
+  "message": ""
+ },
+ "TC-INV-003": {
+  "status": "通过",
+  "test": "test_add_same_item_stacks",
+  "duration": 0.087,
+  "message": ""
+ },
+ "TC-INV-004": {
+  "status": "通过",
+  "test": "test_add_invalid_count[-2]",
+  "duration": 0.04,
+  "message": ""
+ },
+ "TC-INV-005": {
+  "status": "通过",
+  "test": "test_add_unknown_item",
+  "duration": 0.014,
+  "message": ""
+ },
+ "TC-INV-006": {
+  "status": "通过",
+  "test": "test_capacity_boundary[50-False]",
+  "duration": 0.054,
+  "message": ""
+ },
+ "TC-INV-007": {
+  "status": "通过",
+  "test": "test_capacity_boundary[50-False]",
+  "duration": 0.054,
+  "message": ""
+ },
+ "TC-INV-008": {
+  "status": "通过",
+  "test": "test_add_batch_over_capacity",
+  "duration": 0.027,
+  "message": ""
+ },
+ "TC-INV-009": {
+  "status": "通过",
+  "test": "test_capacity_counts_total_not_slots",
+  "duration": 0.058,
+  "message": ""
+ },
+ "TC-INV-010": {
+  "status": "通过",
+  "test": "test_use_item",
+  "duration": 0.076,
+  "message": ""
+ },
+ "TC-INV-011": {
+  "status": "通过",
+  "test": "test_use_all_removes_item",
+  "duration": 0.075,
+  "message": ""
+ },
+ "TC-INV-012": {
+  "status": "通过",
+  "test": "test_use_more_than_owned",
+  "duration": 0.052,
+  "message": ""
+ },
+ "TC-INV-013": {
+  "status": "通过",
+  "test": "test_use_missing_item",
+  "duration": 0.012,
+  "message": ""
+ },
+ "TC-INV-014": {
+  "status": "通过",
+  "test": "test_use_invalid_count[-1]",
+  "duration": 0.053,
+  "message": ""
+ },
+ "TC-INV-015": {
+  "status": "通过",
+  "test": "test_discard_item",
+  "duration": 0.076,
+  "message": ""
+ },
+ "TC-INV-016": {
+  "status": "通过",
+  "test": "test_discard_missing_item",
+  "duration": 0.013,
+  "message": ""
+ },
+ "TC-INV-017": {
+  "status": "通过",
+  "test": "test_forbidden_cross_user_query",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-INV-018": {
+  "status": "通过",
+  "test": "test_inventory_requires_token",
+  "duration": 0.009,
+  "message": ""
+ },
+ "TC-INV-019": {
+  "status": "通过",
+  "test": "test_concurrent_add_never_exceeds_capacity",
+  "duration": 0.179,
+  "message": ""
+ },
+ "TC-INV-020": {
+  "status": "通过",
+  "test": "test_concurrent_use_no_negative_stock",
+  "duration": 0.15,
+  "message": ""
+ },
+ "TC-INV-021": {
+  "status": "通过",
+  "test": "test_add_then_query_consistent",
+  "duration": 0.04,
+  "message": ""
+ },
+ "TC-INV-022": {
+  "status": "通过",
+  "test": "test_item_id_type_error",
+  "duration": 0.004,
+  "message": ""
+ },
+ "TC-INV-023": {
+  "status": "通过",
+  "test": "test_float_count_rejected",
+  "duration": 0.019,
+  "message": ""
+ },
+ "TC-INV-024": {
+  "status": "通过",
+  "test": "test_float_count_rejected",
+  "duration": 0.019,
+  "message": ""
+ },
+ "TC-PLY-001": {
+  "status": "通过",
+  "test": "test_player_initial",
+  "duration": 0.066,
+  "message": ""
+ },
+ "TC-PLY-002": {
+  "status": "通过",
+  "test": "test_exp_boundaries[1000-11-0]",
+  "duration": 0.026,
+  "message": ""
+ },
+ "TC-PLY-003": {
+  "status": "通过",
+  "test": "test_exp_boundaries[1000-11-0]",
+  "duration": 0.026,
+  "message": ""
+ },
+ "TC-PLY-004": {
+  "status": "通过",
+  "test": "test_exp_boundaries[1000-11-0]",
+  "duration": 0.026,
+  "message": ""
+ },
+ "TC-PLY-005": {
+  "status": "通过",
+  "test": "test_exp_boundaries[1000-11-0]",
+  "duration": 0.026,
+  "message": ""
+ },
+ "TC-PLY-008": {
+  "status": "通过",
+  "test": "test_exp_boundaries[1000-11-0]",
+  "duration": 0.026,
+  "message": ""
+ },
+ "TC-PLY-006": {
+  "status": "通过",
+  "test": "test_exp_non_positive_rejected[-50]",
+  "duration": 0.024,
+  "message": ""
+ },
+ "TC-PLY-007": {
+  "status": "通过",
+  "test": "test_exp_non_positive_rejected[-50]",
+  "duration": 0.024,
+  "message": ""
+ },
+ "TC-PLY-009": {
+  "status": "通过",
+  "test": "test_exp_over_single_limit",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-PLY-010": {
+  "status": "通过",
+  "test": "test_exp_type_invalid",
+  "duration": 0.002,
+  "message": ""
+ },
+ "TC-PLY-011": {
+  "status": "通过",
+  "test": "test_level_cap_at_60",
+  "duration": 0.225,
+  "message": ""
+ },
+ "TC-PLY-012": {
+  "status": "通过",
+  "test": "test_no_overflow_at_max_level",
+  "duration": 0.255,
+  "message": ""
+ },
+ "TC-PLY-013": {
+  "status": "通过",
+  "test": "test_concurrent_exp_no_lost_update",
+  "duration": 0.182,
+  "message": ""
+ },
+ "TC-PLY-014": {
+  "status": "通过",
+  "test": "test_player_requires_token",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-PLY-015": {
+  "status": "通过",
+  "test": "test_player_returns_own_data_only",
+  "duration": 0.015,
+  "message": ""
+ },
+ "TC-QST-001": {
+  "status": "通过",
+  "test": "test_quest_list_initial",
+  "duration": 0.017,
+  "message": ""
+ },
+ "TC-QST-002": {
+  "status": "通过",
+  "test": "test_accept_success",
+  "duration": 0.048,
+  "message": ""
+ },
+ "TC-QST-003": {
+  "status": "通过",
+  "test": "test_accept_twice",
+  "duration": 0.042,
+  "message": ""
+ },
+ "TC-QST-004": {
+  "status": "通过",
+  "test": "test_accept_claimed_non_repeatable",
+  "duration": 0.101,
+  "message": ""
+ },
+ "TC-QST-005": {
+  "status": "通过",
+  "test": "test_accept_unknown_quest",
+  "duration": 0.015,
+  "message": ""
+ },
+ "TC-QST-006": {
+  "status": "通过",
+  "test": "test_accept_bad_id_type",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-QST-007": {
+  "status": "通过",
+  "test": "test_accept_requires_token",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-QST-008": {
+  "status": "通过",
+  "test": "test_complete_success",
+  "duration": 0.081,
+  "message": ""
+ },
+ "TC-QST-009": {
+  "status": "通过",
+  "test": "test_complete_without_enough_level",
+  "duration": 0.053,
+  "message": ""
+ },
+ "TC-QST-010": {
+  "status": "通过",
+  "test": "test_complete_without_accept",
+  "duration": 0.028,
+  "message": ""
+ },
+ "TC-QST-011": {
+  "status": "通过",
+  "test": "test_complete_twice",
+  "duration": 0.088,
+  "message": ""
+ },
+ "TC-QST-012": {
+  "status": "通过",
+  "test": "test_complete_level_boundary[1-False]",
+  "duration": 0.047,
+  "message": ""
+ },
+ "TC-QST-013": {
+  "status": "通过",
+  "test": "test_complete_level_boundary[1-False]",
+  "duration": 0.047,
+  "message": ""
+ },
+ "TC-QST-014": {
+  "status": "通过",
+  "test": "test_claim_success",
+  "duration": 0.145,
+  "message": ""
+ },
+ "TC-QST-015": {
+  "status": "通过",
+  "test": "test_claim_twice_rejected",
+  "duration": 0.224,
+  "message": ""
+ },
+ "TC-QST-016": {
+  "status": "通过",
+  "test": "test_claim_before_complete",
+  "duration": 0.052,
+  "message": ""
+ },
+ "TC-QST-017": {
+  "status": "通过",
+  "test": "test_claim_without_accept",
+  "duration": 0.015,
+  "message": ""
+ },
+ "TC-QST-018": {
+  "status": "通过",
+  "test": "test_concurrent_claim_only_one_wins",
+  "duration": 0.177,
+  "message": ""
+ },
+ "TC-QST-019": {
+  "status": "通过",
+  "test": "test_reward_log_written",
+  "duration": 0.129,
+  "message": ""
+ },
+ "TC-QST-020": {
+  "status": "通过",
+  "test": "test_claim_bag_capacity_boundary[50-True]",
+  "duration": 0.172,
+  "message": ""
+ },
+ "TC-QST-021": {
+  "status": "通过",
+  "test": "test_claim_bag_capacity_boundary[50-True]",
+  "duration": 0.172,
+  "message": ""
+ },
+ "TC-QST-022": {
+  "status": "通过",
+  "test": "test_repeatable_quest_cycle",
+  "duration": 0.231,
+  "message": ""
+ },
+ "TC-QST-023": {
+  "status": "通过",
+  "test": "test_repeatable_quest_cycle",
+  "duration": 0.231,
+  "message": ""
+ },
+ "TC-QST-024": {
+  "status": "通过",
+  "test": "test_state_machine_order",
+  "duration": 0.176,
+  "message": ""
+ },
+ "TC-QST-025": {
+  "status": "通过",
+  "test": "test_skip_accept_illegal",
+  "duration": 0.028,
+  "message": ""
+ },
+ "TC-QST-026": {
+  "status": "通过",
+  "test": "test_players_isolated",
+  "duration": 0.1,
+  "message": ""
+ },
+ "TC-QST-027": {
+  "status": "通过",
+  "test": "test_accept_ignores_foreign_user_id",
+  "duration": 0.054,
+  "message": ""
+ },
+ "TC-QST-028": {
+  "status": "通过",
+  "test": "test_bag_and_claim_consistent",
+  "duration": 0.12,
+  "message": ""
+ },
+ "TC-QST-030": {
+  "status": "通过",
+  "test": "test_quest_list_response_time",
+  "duration": 1.018,
+  "message": ""
+ },
+ "TC-RWD-001": {
+  "status": "通过",
+  "test": "test_daily_reward_first_claim",
+  "duration": 0.04,
+  "message": ""
+ },
+ "TC-RWD-002": {
+  "status": "通过",
+  "test": "test_daily_reward_twice",
+  "duration": 0.049,
+  "message": ""
+ },
+ "TC-RWD-003": {
+  "status": "通过",
+  "test": "test_daily_reward_concurrent",
+  "duration": 0.085,
+  "message": ""
+ },
+ "TC-RWD-005": {
+  "status": "通过",
+  "test": "test_daily_reward_bag_full",
+  "duration": 0.064,
+  "message": ""
+ },
+ "TC-RWD-006": {
+  "status": "通过",
+  "test": "test_daily_reward_requires_token",
+  "duration": 0.009,
+  "message": ""
+ },
+ "TC-RWD-008": {
+  "status": "通过",
+  "test": "test_daily_reward_per_user",
+  "duration": 0.075,
+  "message": ""
+ },
+ "TC-AUT-001": {
+  "status": "通过",
+  "test": "test_logout_blocks_all_protected",
+  "duration": 0.065,
+  "message": ""
+ },
+ "TC-AUT-002": {
+  "status": "通过",
+  "test": "test_token_expired_fault",
+  "duration": 0.029,
+  "message": ""
+ },
+ "TC-AUT-003": {
+  "status": "通过",
+  "test": "test_no_auth_fault_lets_anonymous_in",
+  "duration": 0.034,
+  "message": ""
+ },
+ "TC-AUT-004": {
+  "status": "通过",
+  "test": "test_error_body_contract",
+  "duration": 0.101,
+  "message": ""
+ },
+ "TC-AUT-005": {
+  "status": "通过",
+  "test": "test_error_body_contract",
+  "duration": 0.101,
+  "message": ""
+ },
+ "TC-AUT-006": {
+  "status": "通过",
+  "test": "test_no_stacktrace_leak",
+  "duration": 0.01,
+  "message": ""
+ },
+ "TC-AUT-007": {
+  "status": "通过",
+  "test": "test_sql_injection_username",
+  "duration": 0.136,
+  "message": ""
+ },
+ "TC-FLT-001": {
+  "status": "通过",
+  "test": "test_fault_duplicate_claim",
+  "duration": 0.143,
+  "message": ""
+ },
+ "TC-FLT-002": {
+  "status": "通过",
+  "test": "test_fault_race_claim",
+  "duration": 0.477,
+  "message": ""
+ },
+ "TC-FLT-003": {
+  "status": "通过",
+  "test": "test_fault_negative_reward",
+  "duration": 0.149,
+  "message": ""
+ },
+ "TC-FLT-004": {
+  "status": "通过",
+  "test": "test_fault_overflow",
+  "duration": 0.084,
+  "message": ""
+ },
+ "TC-FLT-005": {
+  "status": "通过",
+  "test": "test_fault_weak_password",
+  "duration": 0.116,
+  "message": ""
+ },
+ "TC-FLT-006": {
+  "status": "通过",
+  "test": "test_fault_unbounded_exp",
+  "duration": 0.209,
+  "message": ""
+ },
+ "TC-FLT-007": {
+  "status": "通过",
+  "test": "test_fault_unknown_name",
+  "duration": 0.003,
+  "message": ""
+ },
+ "TC-FLT-008": {
+  "status": "通过",
+  "test": "test_reset_clears_faults_and_data",
+  "duration": 0.35,
+  "message": ""
+ }
+}

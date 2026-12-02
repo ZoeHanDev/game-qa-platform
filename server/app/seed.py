@@ -14,9 +14,9 @@ ITEMS = [
 ]
 
 QUESTS = [
-    (1, "新手引导：登录游戏", 0, 1, 2, 0),
-    (2, "击杀 10 只野怪", 50, 2, 1, 0),
-    (3, "每日副本挑战", 100, 3, 1, 1),
+    (1, "新手引导：登录游戏", 1, 1, 2, 0),
+    (2, "击杀 10 只野怪", 1, 2, 1, 0),
+    (3, "每日副本挑战", 2, 3, 1, 1),
 ]
 
 
@@ -26,7 +26,7 @@ def seed_base(conn) -> None:
                      (iid, name, cap))
     for qid, title, need, item, cnt, rep in QUESTS:
         conn.execute(
-            "INSERT OR REPLACE INTO quests(id, title, need_exp, reward_item, reward_cnt, repeatable) "
+            "INSERT OR REPLACE INTO quests(id, title, need_level, reward_item, reward_cnt, repeatable) "
             "VALUES (?,?,?,?,?,?)",
             (qid, title, need, item, cnt, rep),
         )

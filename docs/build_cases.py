@@ -35,6 +35,15 @@ def load_cases():
     for name in PARTS:
         with open(os.path.join(HERE, name), encoding="utf-8") as f:
             cases.extend(json.load(f))
+    # 若已有自动化执行结果，则回填执行状态（以实测为准，不手填）
+    exec_path = os.path.join(HERE, "execution.json")
+    if os.path.exists(exec_path):
+        with open(exec_path, encoding="utf-8") as f:
+            results = json.load(f)
+        for case in cases:
+            hit = results.get(case["id"])
+            if hit:
+                case["status"] = hit["status"]
     return cases
 
 
@@ -91,11 +100,11 @@ def build():
     # 统计页
     st = wb.create_sheet("统计")
     st.column_dimensions["A"].width = 16
-    for col in "BCDE":
-        st.column_dimensions[col].width = 14
+    for col in "BCDEFGH":
+        st.column_dimensions[col].width = 13
     st["A1"] = "按模块统计"
     st["A1"].font = Font(name="微软雅黑", size=11, bold=True)
-    header = ["模块", "用例数", "P0", "P1", "P2", "可自动化"]
+    header = ["模块", "用例数", "P0", "P1", "P2", "可自动化", "自动化已执行", "通过"]
     for i, h in enumerate(header, start=1):
         cell = st.cell(row=2, column=i, value=h)
         cell.fill = HEADER_FILL
@@ -113,14 +122,18 @@ def build():
             st.cell(row=r, column=c,
                     value=f'=COUNTIFS(测试用例!$B:$B,$A{r},测试用例!$E:$E,"{level}")')
         st.cell(row=r, column=6, value=f'=COUNTIFS(测试用例!$B:$B,$A{r},测试用例!$L:$L,"是")')
-        for c in range(1, 7):
+        st.cell(row=r, column=7,
+                value=f'=COUNTIFS(测试用例!$B:$B,$A{r},测试用例!$M:$M,"通过")'
+                      f'+COUNTIFS(测试用例!$B:$B,$A{r},测试用例!$M:$M,"失败")')
+        st.cell(row=r, column=8, value=f'=COUNTIFS(测试用例!$B:$B,$A{r},测试用例!$M:$M,"通过")')
+        for c in range(1, 9):
             st.cell(row=r, column=c).border = BORDER
             st.cell(row=r, column=c).alignment = Alignment(horizontal="center")
             if c > 1:
                 st.cell(row=r, column=c).font = BODY_FONT
     total_row = len(modules) + 3
     st.cell(row=total_row, column=1, value="合计").font = Font(name="微软雅黑", size=10, bold=True)
-    for c in range(2, 7):
+    for c in range(2, 9):
         col = get_column_letter(c)
         st.cell(row=total_row, column=c, value=f"=SUM({col}3:{col}{total_row - 1})")
         st.cell(row=total_row, column=c).font = Font(name="微软雅黑", size=10, bold=True)

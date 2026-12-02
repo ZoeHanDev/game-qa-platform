@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS inventory (
 CREATE TABLE IF NOT EXISTS quests (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     title       TEXT NOT NULL,
-    need_exp    INTEGER NOT NULL DEFAULT 0,
+    need_level  INTEGER NOT NULL DEFAULT 1,
     reward_item INTEGER NOT NULL,
     reward_cnt  INTEGER NOT NULL DEFAULT 1,
     repeatable  INTEGER NOT NULL DEFAULT 0

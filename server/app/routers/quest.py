@@ -14,7 +14,6 @@ from ..db import db
 from ..deps import ApiError, current_user
 from ..security import iso, now
 from .inventory import add_item
-from .player import EXP_PER_LEVEL, MAX_LEVEL
 
 router = APIRouter(prefix="/quests", tags=["任务"])
 
@@ -58,7 +57,7 @@ def list_quests(authorization: str | None = Header(default=None)):
         result = []
         for q in rows:
             state, cnt = _state(conn, user["id"], q["id"])
-            result.append({"id": q["id"], "title": q["title"], "need_exp": q["need_exp"],
+            result.append({"id": q["id"], "title": q["title"], "need_level": q["need_level"],
                            "reward": {"item_id": q["reward_item"], "count": q["reward_cnt"]},
                            "state": state, "claim_count": cnt})
     return {"quests": result}
@@ -88,65 +87,88 @@ def complete(quest_id: int, authorization: str | None = Header(default=None)):
         state, _ = _state(conn, user["id"], quest_id)
         if state != "accepted":
             raise ApiError(409, "QUEST_STATE_CONFLICT", "任务未接取或已完成")
-        player = conn.execute("SELECT level, exp FROM players WHERE user_id = ?",
+        player = conn.execute("SELECT level FROM players WHERE user_id = ?",
                               (user["id"],)).fetchone()
-        # 完成条件：当前等级经验达到任务要求（need_exp）
-        if player["exp"] < q["need_exp"]:
-            raise ApiError(409, "QUEST_CONDITION_UNMET", "任务条件未满足：经验值不足")
+        # 完成条件：角色等级达到任务要求（等级门槛，不消耗经验）
+        if player["level"] < q["need_level"]:
+            raise ApiError(409, "QUEST_CONDITION_UNMET",
+                           f"任务条件未满足：需要 {q['need_level']} 级")
         conn.execute("BEGIN IMMEDIATE")
         _upsert_state(conn, user["id"], quest_id, "completed")
-        exp = player["exp"] - q["need_exp"]
-        level = player["level"]
-        while exp >= EXP_PER_LEVEL and level < MAX_LEVEL:
-            exp -= EXP_PER_LEVEL
-            level += 1
-        conn.execute("UPDATE players SET level = ?, exp = ? WHERE user_id = ?",
-                     (level, exp, user["id"]))
         conn.execute("COMMIT")
-    return {"quest_id": quest_id, "state": "completed", "level": level, "exp": exp}
+    return {"quest_id": quest_id, "state": "completed", "level": player["level"]}
 
 
 @router.post("/{quest_id}/claim")
 def claim(quest_id: int, authorization: str | None = Header(default=None)):
     user = current_user(authorization)
+    if faults.enabled("race_claim"):
+        return _claim_unsafe(user["id"], quest_id)
+    return _claim_safe(user["id"], quest_id)
+
+
+def _grant(conn, user_id: int, quest_id: int, q, amount: int, next_cnt: int) -> None:
+    if amount < 0:
+        row = conn.execute("SELECT count FROM inventory WHERE user_id = ? AND item_id = ?",
+                           (user_id, q["reward_item"])).fetchone()
+        have = int(row["count"]) if row else 0
+        conn.execute(
+            "INSERT INTO inventory(user_id, item_id, count) VALUES (?,?,?) "
+            "ON CONFLICT(user_id, item_id) DO UPDATE SET count = excluded.count",
+            (user_id, q["reward_item"], max(have + amount, 0)),
+        )
+    else:
+        add_item(conn, user_id, q["reward_item"], amount)
+
+    _upsert_state(conn, user_id, quest_id, "claimed", next_cnt)
+    conn.execute(
+        "INSERT INTO reward_log(user_id, source, day, amount, created_at) VALUES (?,?,?,?,?)",
+        (user_id, f"quest:{quest_id}", iso(now())[:10], amount, iso(now())),
+    )
+
+
+def _claim_safe(user_id: int, quest_id: int):
+    """修复后的实现：先取写锁，再读状态，检查与写入在同一事务内。"""
     with db() as conn:
-        q = _quest(conn, quest_id)
-        state, cnt = _state(conn, user["id"], quest_id)
-        if state == "claimed" and not faults.enabled("duplicate_claim"):
-            raise ApiError(409, "REWARD_ALREADY_CLAIMED", "奖励已领取，请勿重复领取")
-        if state != "completed" and not (faults.enabled("duplicate_claim") and state == "claimed"):
-            raise ApiError(409, "QUEST_STATE_CONFLICT", "任务未完成，无法领奖")
-
-        if faults.enabled("race_claim"):
-            # 缺陷开关：读状态与写库之间留出竞争窗口，模拟并发下重复发奖
-            time.sleep(0.3)
-
-        amount = q["reward_cnt"]
-        if faults.enabled("negative_reward") and amount > 0:
-            amount = -amount  # 缺陷开关：负数奖励，领取后反而扣道具
-
         conn.execute("BEGIN IMMEDIATE")
         try:
-            if amount < 0:
-                row = conn.execute(
-                    "SELECT count FROM inventory WHERE user_id = ? AND item_id = ?",
-                    (user["id"], q["reward_item"]),
-                ).fetchone()
-                have = int(row["count"]) if row else 0
-                conn.execute(
-                    "INSERT INTO inventory(user_id, item_id, count) VALUES (?,?,?) "
-                    "ON CONFLICT(user_id, item_id) DO UPDATE SET count = excluded.count",
-                    (user["id"], q["reward_item"], max(have + amount, 0)),
-                )
-            else:
-                add_item(conn, user["id"], q["reward_item"], amount)
+            q = _quest(conn, quest_id)
+            state, cnt = _state(conn, user_id, quest_id)
+            if state == "claimed" and cnt >= 1 and not faults.enabled("duplicate_claim"):
+                raise ApiError(409, "REWARD_ALREADY_CLAIMED", "奖励已领取，请勿重复领取")
+            if state != "completed" and not faults.enabled("duplicate_claim"):
+                raise ApiError(409, "QUEST_STATE_CONFLICT", "任务未完成，无法领奖")
+            amount = q["reward_cnt"]
+            if faults.enabled("negative_reward") and amount > 0:
+                amount = -amount
+            _grant(conn, user_id, quest_id, q, amount, cnt + 1)
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    return {"quest_id": quest_id, "granted": amount, "claim_count": cnt + 1}
 
-            _upsert_state(conn, user["id"], quest_id, "claimed", cnt + 1)
-            conn.execute(
-                "INSERT INTO reward_log(user_id, source, day, amount, created_at) "
-                "VALUES (?,?,?,?,?)",
-                (user["id"], f"quest:{quest_id}", iso(now())[:10], amount, iso(now())),
-            )
+
+def _claim_unsafe(user_id: int, quest_id: int):
+    """缺陷版本（race_claim 开关打开时启用）：读状态在事务外，中间还有耗时操作。
+
+    典型线上事故形态：检查与发奖不在同一把锁里，并发请求同时通过校验。
+    """
+    with db() as conn:
+        q = _quest(conn, quest_id)
+        state, cnt = _state(conn, user_id, quest_id)
+        if state == "claimed" and not faults.enabled("duplicate_claim"):
+            raise ApiError(409, "REWARD_ALREADY_CLAIMED", "奖励已领取，请勿重复领取")
+        if state != "completed":
+            raise ApiError(409, "QUEST_STATE_CONFLICT", "任务未完成，无法领奖")
+
+    time.sleep(0.3)  # 竞争窗口
+
+    with db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            amount = q["reward_cnt"]
+            _grant(conn, user_id, quest_id, q, amount, cnt + 1)
             conn.execute("COMMIT")
         except Exception:
             conn.execute("ROLLBACK")

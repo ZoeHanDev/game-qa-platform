@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 from pathlib import Path
@@ -62,17 +63,25 @@ def detect_limit(req: str) -> str:
     return f"{m.group(1)} {m.group(2)}" if m else "需求给定的上限"
 
 
+def detect_subject(req: str) -> str:
+    """取需求冒号前的短语当主题，如「每日奖励：每个账号…」→「每日奖励」。"""
+    head = re.split(r"[：:，,。]", req, maxsplit=1)[0]
+    head = re.sub(r"\s+", "", head)
+    return head[:12] or "需求"
+
+
 def draft_cases(req: str) -> list[dict]:
     """按六类骨架生成草稿。每条都带出处，方便评审时回溯。"""
     action = detect_action(req)
     limit = detect_limit(req)
+    subject = detect_subject(req)
     short = re.sub(r"\s+", "", req)[:24]
     drafts = []
     for name, tpl in SCENARIOS.items():
         drafts.append({
             "需求": short,
             "类型": name,
-            "标题": f"{action}：{name}场景",
+            "标题": f"{subject}-{name}场景",
             "步骤": tpl.format(action=action, limit=limit),
             "预期": EXPECT[name],
             "优先级": "P0" if name in ("正向", "并发") else "P1",
@@ -99,10 +108,9 @@ MODULE_HINTS = [
 
 
 def guess_module(req: str) -> str:
-    for module, words in MODULE_HINTS:
-        if any(w in req for w in words):
-            return module
-    return ""
+    """按关键词猜模块，可能猜错；猜不到或命中多个时返回空串，由调用方标「需人工映射」。"""
+    hits = [m for m, words in MODULE_HINTS if any(w in req for w in words)]
+    return hits[0] if len(hits) == 1 else ""
 
 
 def audit_existing(req: str) -> dict:
@@ -112,24 +120,27 @@ def audit_existing(req: str) -> dict:
     hit = []
     for f in sorted(CASES_DIR.glob("cases_part*.json")):
         for c in json.loads(f.read_text(encoding="utf-8")):
-            if c["module"] == module:
+            if module and c["module"] == module:
                 types.add(c["type"])
                 hit.append(c["id"])
-    return {"module": module or "未识别", "existing": len(hit),
-            "types": sorted(types),
-            "missing": [t for t in ("正向", "异常", "边界", "权限", "并发") if t not in types]}
+    missing = [t for t in ("正向", "异常", "边界", "权限", "并发") if t not in types]
+    return {"module": module or "未识别（需人工映射）", "existing": len(hit),
+            "types": sorted(types), "missing": missing}
 
 
 def similarity(a: str, b: str) -> float:
-    """极简字符级相似度，够用来标出「大概重复」。"""
-    sa, sb = set(a), set(b)
-    if not sa or not sb:
-        return 0.0
-    return len(sa & sb) / len(sa | sb)
+    """字符序列相似度：比字符集合更能反映顺序与用词，仍不是语义级判断。"""
+    return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-def mark_duplicates(drafts: list[dict], titles: list[str], threshold: float = 0.55) -> None:
+def mark_duplicates(drafts: list[dict], titles: list[str], threshold: float = 0.7) -> None:
+    """两条规则，都是提示而不是判定：
+    1) 标题高度相似（≥0.7）→ 疑似重复，必须人工确认；
+    2) 主题词出现在已有标题里 → 标「同主题已有 N 条」，提醒去对照，不算重复。
+    规则引擎拿不到语义，所以这里只做筛查，不宣称能自动去重。
+    """
     for d in drafts:
+        subject = d["标题"].split("-")[0]
         best, score = "", 0.0
         for t in titles:
             s = similarity(d["标题"], t)
@@ -138,23 +149,30 @@ def mark_duplicates(drafts: list[dict], titles: list[str], threshold: float = 0.
         if score >= threshold:
             d["状态"] = "疑似重复"
             d["重复于"] = best
+            continue
+        same = [t for t in titles if subject and subject in t]
+        if same:
+            d["同主题"] = len(same)
+            d["同主题示例"] = same[0]
 
 
 def coverage_check(drafts: list[dict]) -> dict:
+    """模板完整性检查：只说明六类模板都产出了草稿，不代表需求真的被覆盖。"""
     have = {d["类型"] for d in drafts}
-    return {k: ("已覆盖" if k in have else "缺口") for k in SCENARIOS}
+    return {k: ("已出草稿" if k in have else "缺草稿") for k in SCENARIOS}
 
 
 def to_markdown(drafts: list[dict], checks: dict[str, dict],
                 audits: dict[str, dict] | None = None) -> str:
     lines = ["# AI 辅助用例草稿（规则引擎版）", "",
              "> 草稿不是用例。只有经过人工评审、补全数据与预期、并实际执行过的条目才能进用例表。",
-             "> 需求覆盖检查用的是现有用例表的模块与类型字段，缺口由人工补写，生成器不代劳。", ""]
+             "> 「模板完整性检查」只确认六类模板都出了草稿，不代表需求已被覆盖；",
+             "> 「现有用例对照」按关键词猜模块，标「需人工映射」时请手动确认。", ""]
     for req, cov in checks.items():
         rows = [d for d in drafts if d["需求"] == req]
         lines.append(f"## 需求：{req}")
         lines.append("")
-        lines.append("草稿覆盖自检：" + "、".join(f"{k}{v}" for k, v in cov.items()))
+        lines.append("模板完整性检查（不代表需求已覆盖）：" + "、".join(f"{k}{v}" for k, v in cov.items()))
         if audits and req in audits:
             a = audits[req]
             lines.append("")
@@ -164,8 +182,13 @@ def to_markdown(drafts: list[dict], checks: dict[str, dict],
         lines.append("| 类型 | 标题 | 步骤 | 预期 | 优先级 | 状态 |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for d in rows:
+            status = d["状态"]
+            if d.get("重复于"):
+                status += f"（近似：{d['重复于']}）"
+            elif d.get("同主题"):
+                status += f"（同主题已有 {d['同主题']} 条，需对照）"
             lines.append(f"| {d['类型']} | {d['标题']} | {d['步骤']} | {d['预期']} | "
-                         f"{d['优先级']} | {d['状态']} |")
+                         f"{d['优先级']} | {status} |")
         lines.append("")
     return "\n".join(lines)
 

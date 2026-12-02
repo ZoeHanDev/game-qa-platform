@@ -1,6 +1,7 @@
 """账号模块：注册 / 登录 / 登出 / 个人信息"""
 
 import re
+import sqlite3
 
 from fastapi import APIRouter, Header
 from pydantic import BaseModel
@@ -36,17 +37,27 @@ def register(body: RegisterIn):
 
     salt = new_salt()
     with db() as conn:
-        exists = conn.execute("SELECT 1 FROM users WHERE username = ?", (body.username,)).fetchone()
-        if exists:
-            raise ApiError(409, "USER_EXISTS", "用户名已存在")
+        # 先取写锁再查重：查重与插入必须在同一事务里，否则并发下两个请求都能查到「不存在」。
         conn.execute("BEGIN IMMEDIATE")
-        cur = conn.execute(
-            "INSERT INTO users(username, password_hash, salt, created_at) VALUES (?,?,?,?)",
-            (body.username, hash_password(body.password, salt), salt, iso(now())),
-        )
-        uid = cur.lastrowid
-        conn.execute("INSERT INTO players(user_id) VALUES (?)", (uid,))
-        conn.execute("COMMIT")
+        try:
+            exists = conn.execute("SELECT 1 FROM users WHERE username = ?",
+                                  (body.username,)).fetchone()
+            if exists:
+                raise ApiError(409, "USER_EXISTS", "用户名已存在")
+            cur = conn.execute(
+                "INSERT INTO users(username, password_hash, salt, created_at) VALUES (?,?,?,?)",
+                (body.username, hash_password(body.password, salt), salt, iso(now())),
+            )
+            uid = cur.lastrowid
+            conn.execute("INSERT INTO players(user_id) VALUES (?)", (uid,))
+            conn.execute("COMMIT")
+        except sqlite3.IntegrityError:
+            # 唯一约束兜底：哪怕查重被绕过，也不能把 500 抛给调用方
+            conn.execute("ROLLBACK")
+            raise ApiError(409, "USER_EXISTS", "用户名已存在")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
     return {"user_id": uid, "username": body.username}
 
 

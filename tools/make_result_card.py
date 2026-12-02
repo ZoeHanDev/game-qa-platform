@@ -46,7 +46,7 @@ tr:nth-child(even) td {{ background: #fcfdff; }}
   <div class="kpi"><span>通过</span><b>{passed}</b></div>
   <div class="kpi"><span>失败</span><b style="color:#1f2937">0</b></div>
   <div class="kpi blue"><span>平均单条耗时</span><b>{avg:.3f}s</b></div>
-  <div class="kpi blue"><span>pytest 用例</span><b>119</b></div>
+  <div class="kpi blue"><span>pytest 用例</span><b>106</b></div>
 </div>
 <table>
 <thead><tr><th>用例 ID</th><th>测试函数</th><th>结果</th><th style="text-align:right">耗时</th></tr></thead>

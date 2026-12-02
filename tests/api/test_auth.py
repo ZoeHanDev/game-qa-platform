@@ -48,7 +48,7 @@ def test_username_length_boundary(api, name, ok):
         assert code_of(r) == "USERNAME_INVALID"
 
 
-@pytest.mark.case_id("TC-AUTH-004")
+@pytest.mark.case_id("TC-AUTH-007")
 def test_username_invalid_chars(api):
     for name in ("马子涵", "qa test", "qa@test", "qa-test"):
         r = register(api, name, "Passw0rd1")
@@ -56,7 +56,7 @@ def test_username_invalid_chars(api):
         assert code_of(r) == "USERNAME_INVALID"
 
 
-@pytest.mark.case_id("TC-AUTH-005")
+@pytest.mark.case_id("TC-AUTH-009")
 @pytest.mark.parametrize("pwd,ok", [("Passw0rd", True), ("Pass012", False),
                                     ("12345678", False), ("abcdefgh", False)])
 def test_password_strength(api, pwd, ok):
@@ -68,20 +68,20 @@ def test_password_strength(api, pwd, ok):
         assert code_of(r) == "PASSWORD_WEAK"
 
 
-@pytest.mark.case_id("TC-AUTH-006")
+@pytest.mark.case_id("TC-AUTH-013")
 def test_password_too_long(api):
     r = register(api, "qa_longpwd", "Passw0rd" + "a1" * 13)
     assert r.status_code == 400
     assert code_of(r) == "PASSWORD_WEAK"
 
 
-@pytest.mark.case_id("TC-AUTH-007")
+@pytest.mark.case_id("TC-AUTH-014")
 def test_register_missing_field(api):
     r = api.post("/auth/register", json={"username": "qa_field"})
     assert r.status_code == 422
 
 
-@pytest.mark.case_id("TC-AUTH-008")
+@pytest.mark.case_id("TC-AUTH-015")
 def test_register_creates_player(api, user):
     r = api.get("/player", headers=user["headers"])
     assert r.status_code == 200
@@ -89,13 +89,13 @@ def test_register_creates_player(api, user):
     assert (body["level"], body["exp"], body["gold"]) == (1, 0, 0)
 
 
-@pytest.mark.case_id("TC-AUTH-009")
+@pytest.mark.case_id("TC-AUTH-016")
 def test_login_success(api, login):
     assert login["token"]
     assert api.get("/auth/profile", headers=login["headers"]).status_code == 200
 
 
-@pytest.mark.case_id("TC-AUTH-010")
+@pytest.mark.case_id("TC-AUTH-017")
 def test_login_uniform_error(api, login):
     wrong = login_(api, "tester", "WrongPass1")
     missing = login_(api, "nobody_here", "WrongPass1")
@@ -108,7 +108,7 @@ def login_(api, u, p):
     return api.post("/auth/login", json={"username": u, "password": p})
 
 
-@pytest.mark.case_id("TC-AUTH-011")
+@pytest.mark.case_id("TC-AUTH-018")
 def test_four_failures_then_success(api, login):
     for _ in range(4):
         login_(api, "tester", "WrongPass1")
@@ -116,7 +116,7 @@ def test_four_failures_then_success(api, login):
     assert r.status_code == 200
 
 
-@pytest.mark.case_id("TC-AUTH-012")
+@pytest.mark.case_id("TC-AUTH-019")
 def test_account_locked_after_five_failures(api, login):
     for _ in range(5):
         login_(api, "tester", "WrongPass1")
@@ -125,7 +125,7 @@ def test_account_locked_after_five_failures(api, login):
     assert code_of(r) == "ACCOUNT_LOCKED"
 
 
-@pytest.mark.case_id("TC-AUTH-013")
+@pytest.mark.case_id("TC-AUTH-020")
 def test_locked_account_recovers_after_reset(api, login):
     for _ in range(5):
         login_(api, "tester", "WrongPass1")
@@ -134,14 +134,14 @@ def test_locked_account_recovers_after_reset(api, login):
     assert login_(api, "tester", "Passw0rd1").status_code == 200
 
 
-@pytest.mark.case_id("TC-AUTH-014")
+@pytest.mark.case_id("TC-AUTH-021")
 def test_token_grants_access(api, login):
     r = api.get("/auth/profile", headers=login["headers"])
     assert r.status_code == 200
     assert r.json()["username"] == "tester"
 
 
-@pytest.mark.case_id("TC-AUTH-015")
+@pytest.mark.case_id("TC-AUTH-022")
 def test_multi_login_tokens_both_valid(api, login):
     r = login_(api, "tester", "Passw0rd1")
     token2 = r.json()["token"]
@@ -150,7 +150,7 @@ def test_multi_login_tokens_both_valid(api, login):
         assert api.get("/auth/profile", headers={"Authorization": f"Bearer {t}"}).status_code == 200
 
 
-@pytest.mark.case_id("TC-AUTH-016")
+@pytest.mark.case_id("TC-AUTH-023")
 def test_token_ttl_is_120_minutes(api, login):
     body = login_(api, "tester", "Passw0rd1").json()
     from datetime import datetime, timezone
@@ -159,7 +159,7 @@ def test_token_ttl_is_120_minutes(api, login):
     assert 119 * 60 <= delta <= 120 * 60
 
 
-@pytest.mark.case_id("TC-AUTH-017")
+@pytest.mark.case_id("TC-AUTH-024")
 def test_logout_invalidates_token(api, login):
     assert api.post("/auth/logout", headers=login["headers"]).status_code == 200
     r = api.get("/auth/profile", headers=login["headers"])
@@ -167,7 +167,7 @@ def test_logout_invalidates_token(api, login):
     assert code_of(r) == "TOKEN_INVALID"
 
 
-@pytest.mark.case_id("TC-AUTH-018")
+@pytest.mark.case_id("TC-AUTH-025")
 def test_logout_twice(api, login):
     api.post("/auth/logout", headers=login["headers"])
     r = api.post("/auth/logout", headers=login["headers"])
@@ -175,21 +175,21 @@ def test_logout_twice(api, login):
     assert r.status_code != 500
 
 
-@pytest.mark.case_id("TC-AUTH-019")
+@pytest.mark.case_id("TC-AUTH-026")
 def test_profile_without_token(api):
     r = api.get("/auth/profile")
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_MISSING"
 
 
-@pytest.mark.case_id("TC-AUTH-020")
+@pytest.mark.case_id("TC-AUTH-027")
 def test_profile_with_fake_token(api):
     r = api.get("/auth/profile", headers={"Authorization": "Bearer abcdef123456"})
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_INVALID"
 
 
-@pytest.mark.case_id("TC-AUTH-021")
+@pytest.mark.case_id("TC-AUTH-028")
 def test_profile_with_bad_auth_scheme(api):
     r = api.get("/auth/profile", headers={"Authorization": "Basic xxx"})
     assert r.status_code == 401
@@ -211,3 +211,22 @@ def test_concurrent_wrong_password_still_locks(api):
     r = api.post("/auth/login", json={"username": "tester", "password": "Passw0rd1"})
     assert r.status_code == 423
     assert code_of(r) == "ACCOUNT_LOCKED"
+
+@pytest.mark.case_id("TC-AUTH-030")
+def test_concurrent_register_same_name(api):
+    """10 个并发注册同名账号：只应成功 1 个，其余 409 USER_EXISTS，不能 500。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def reg(_):
+        return api.post("/auth/register", json={"username": "race_same", "password": "Passw0rd1"})
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(reg, range(10)))
+
+    codes = sorted(r.status_code for r in results)
+    assert codes.count(201) == 1, codes
+    assert codes.count(500) == 0, codes
+    for r in results:
+        if r.status_code == 409:
+            assert code_of(r) == "USER_EXISTS"
+

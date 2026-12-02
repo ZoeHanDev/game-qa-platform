@@ -48,7 +48,7 @@ def test_daily_reward_concurrent(api, user):
     assert gold(api, user) == 100
 
 
-@pytest.mark.case_id("TC-RWD-004")
+@pytest.mark.case_id("TC-RWD-005")
 def test_daily_reward_bag_full(api, user):
     add_item(api, user, 1, 50)
     r = api.post("/rewards/daily", headers=user["headers"])
@@ -57,14 +57,14 @@ def test_daily_reward_bag_full(api, user):
     assert gold(api, user) == 0
 
 
-@pytest.mark.case_id("TC-RWD-005")
+@pytest.mark.case_id("TC-RWD-006")
 def test_daily_reward_requires_token(api):
     r = api.post("/rewards/daily")
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_MISSING"
 
 
-@pytest.mark.case_id("TC-RWD-006")
+@pytest.mark.case_id("TC-RWD-008")
 def test_daily_reward_per_user(api, user, user2):
     assert api.post("/rewards/daily", headers=user["headers"]).status_code == 200
     assert api.post("/rewards/daily", headers=user2["headers"]).status_code == 200
@@ -119,7 +119,7 @@ def test_error_body_contract(api, user):
         assert "_" in detail["code"] or detail["code"].isalpha()
 
 
-@pytest.mark.case_id("TC-AUT-005")
+@pytest.mark.case_id("TC-AUT-006")
 def test_no_stacktrace_leak(api, user):
     r = api.post("/player/exp", json={"amount": 0}, headers=user["headers"])
     body = r.text
@@ -127,7 +127,7 @@ def test_no_stacktrace_leak(api, user):
         assert token not in body
 
 
-@pytest.mark.case_id("TC-AUT-006")
+@pytest.mark.case_id("TC-AUT-007")
 def test_sql_injection_username(api):
     r = api.post("/auth/register",
                  json={"username": '"; DROP TABLE users;--', "password": "Passw0rd1"})

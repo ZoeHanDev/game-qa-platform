@@ -118,6 +118,10 @@ CASE_MAP = {
     "test_login_shows_player_and_quests": ["TC-UI-001"],
     "test_claim_reward_updates_bag": ["TC-UI-002"],
     "test_duplicate_claim_shows_error": ["TC-UI-003"],
+
+    # 并发类（BUG-006 / BUG-007 回归）
+    "test_concurrent_wrong_password_still_locks": ["TC-AUTH-029"],
+    "test_concurrent_register_same_name": ["TC-AUTH-030"],
     # 奖励
     "test_daily_reward_first_claim": ["TC-RWD-001"],
     "test_daily_reward_twice": ["TC-RWD-002"],
@@ -286,6 +290,21 @@ def complete_quest(api, user, quest_id=2, need_level=1):
     return api.post(f"/quests/{quest_id}/complete", headers=user["headers"])
 
 
+def pytest_collection_modifyitems(config, items):
+    """收集期校验：标记的用例 ID 必须落在 CASE_MAP 里，避免标记与映射各说各话。"""
+    bad = []
+    for item in items:
+        base = getattr(item, "originalname", item.name)
+        mapped = CASE_MAP.get(base)
+        if not mapped:
+            continue
+        marks = [m.args[0] for m in item.iter_markers(name="case_id") if m.args]
+        if not set(marks) <= set(mapped):
+            bad.append(f"{base}: 标记 {marks} 不在映射 {mapped} 中")
+    if bad:
+        raise pytest.UsageError("用例标记与 CASE_MAP 不一致：\n" + "\n".join(bad))
+
+
 def pytest_runtest_makereport(item, call):
     if call.when != "call":
         return
@@ -310,14 +329,9 @@ def pytest_sessionfinish(session, exitstatus):
         return
     REPORT_DIR.mkdir(exist_ok=True)
     out = REPORT_DIR / "execution.json"
-    merged = {}
-    if out.exists():
-        try:
-            merged = json.loads(out.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            merged = {}
-    merged.update(CASE_RESULTS)  # 只跑子集时保留其他模块的历史结果
-    out.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 只写本次运行的结果：不做历史合并，避免「这次没跑却显示通过」。
+    out.write_text(json.dumps(CASE_RESULTS, ensure_ascii=False, indent=1), encoding="utf-8")
     passed = sum(1 for r in CASE_RESULTS.values() if r["status"] == "通过")
-    print(f"\n[执行结果] 共 {len(CASE_RESULTS)} 条，通过 {passed}，失败 {len(CASE_RESULTS) - passed}")
+    print(f"\n[执行结果] 本次运行 {len(CASE_RESULTS)} 条，通过 {passed}，失败 {len(CASE_RESULTS) - passed}")
+    print("[执行结果] 未在本次运行的用例不会写入，统计时一律按「未执行」处理")
     print(f"[执行结果] 明细已写入 {out}")

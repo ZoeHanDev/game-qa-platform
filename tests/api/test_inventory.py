@@ -77,7 +77,7 @@ def test_capacity_boundary(api, user, filled, ok):
         assert bag(api, user)["used"] == 50
 
 
-@pytest.mark.case_id("TC-INV-007")
+@pytest.mark.case_id("TC-INV-008")
 def test_add_batch_over_capacity(api, user):
     r = add_item(api, user, 1, 51)
     assert r.status_code == 409
@@ -85,7 +85,7 @@ def test_add_batch_over_capacity(api, user):
     assert bag(api, user)["used"] == 0
 
 
-@pytest.mark.case_id("TC-INV-008")
+@pytest.mark.case_id("TC-INV-009")
 def test_capacity_counts_total_not_slots(api, user):
     add_item(api, user, 1, 30)
     r = add_item(api, user, 2, 21)
@@ -93,7 +93,7 @@ def test_capacity_counts_total_not_slots(api, user):
     assert code_of(r) == "BAG_FULL"
 
 
-@pytest.mark.case_id("TC-INV-009")
+@pytest.mark.case_id("TC-INV-010")
 def test_use_item(api, user):
     add_item(api, user, 1, 5)
     r = api.post("/inventory/use", json={"item_id": 1, "count": 2}, headers=user["headers"])
@@ -101,7 +101,7 @@ def test_use_item(api, user):
     assert r.json()["count"] == 3
 
 
-@pytest.mark.case_id("TC-INV-010")
+@pytest.mark.case_id("TC-INV-011")
 def test_use_all_removes_item(api, user):
     add_item(api, user, 1, 3)
     r = api.post("/inventory/use", json={"item_id": 1, "count": 3}, headers=user["headers"])
@@ -110,7 +110,7 @@ def test_use_all_removes_item(api, user):
     assert bag(api, user)["used"] == 0
 
 
-@pytest.mark.case_id("TC-INV-011")
+@pytest.mark.case_id("TC-INV-012")
 def test_use_more_than_owned(api, user):
     add_item(api, user, 1, 2)
     r = api.post("/inventory/use", json={"item_id": 1, "count": 3}, headers=user["headers"])
@@ -119,14 +119,14 @@ def test_use_more_than_owned(api, user):
     assert count_of(api, user, 1) == 2
 
 
-@pytest.mark.case_id("TC-INV-012")
+@pytest.mark.case_id("TC-INV-013")
 def test_use_missing_item(api, user):
     r = api.post("/inventory/use", json={"item_id": 3, "count": 1}, headers=user["headers"])
     assert r.status_code == 409
     assert code_of(r) == "ITEM_NOT_ENOUGH"
 
 
-@pytest.mark.case_id("TC-INV-013")
+@pytest.mark.case_id("TC-INV-014")
 @pytest.mark.parametrize("count", [0, -1])
 def test_use_invalid_count(api, user, count):
     add_item(api, user, 1, 5)
@@ -137,7 +137,7 @@ def test_use_invalid_count(api, user, count):
     assert count_of(api, user, 1) == 5
 
 
-@pytest.mark.case_id("TC-INV-014")
+@pytest.mark.case_id("TC-INV-015")
 def test_discard_item(api, user):
     add_item(api, user, 1, 2)
     r = api.delete("/inventory/items/1", headers=user["headers"])
@@ -145,28 +145,28 @@ def test_discard_item(api, user):
     assert count_of(api, user, 1) == 0
 
 
-@pytest.mark.case_id("TC-INV-015")
+@pytest.mark.case_id("TC-INV-016")
 def test_discard_missing_item(api, user):
     r = api.delete("/inventory/items/3", headers=user["headers"])
     assert r.status_code == 404
     assert code_of(r) == "ITEM_NOT_FOUND"
 
 
-@pytest.mark.case_id("TC-INV-016")
+@pytest.mark.case_id("TC-INV-017")
 def test_forbidden_cross_user_query(api, user, user2):
     r = api.get(f"/inventory?user_id={user2['id']}", headers=user["headers"])
     assert r.status_code == 403
     assert code_of(r) == "FORBIDDEN"
 
 
-@pytest.mark.case_id("TC-INV-017")
+@pytest.mark.case_id("TC-INV-018")
 def test_inventory_requires_token(api):
     r = api.get("/inventory")
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_MISSING"
 
 
-@pytest.mark.case_id("TC-INV-018")
+@pytest.mark.case_id("TC-INV-019")
 def test_concurrent_add_never_exceeds_capacity(api, user):
     add_item(api, user, 1, 45)
 
@@ -181,7 +181,7 @@ def test_concurrent_add_never_exceeds_capacity(api, user):
     assert codes.count(200) == 2, codes
 
 
-@pytest.mark.case_id("TC-INV-019")
+@pytest.mark.case_id("TC-INV-020")
 def test_concurrent_use_no_negative_stock(api, user):
     add_item(api, user, 1, 3)
 
@@ -195,20 +195,20 @@ def test_concurrent_use_no_negative_stock(api, user):
     assert count_of(api, user, 1) in (0,)
 
 
-@pytest.mark.case_id("TC-INV-020")
+@pytest.mark.case_id("TC-INV-021")
 def test_add_then_query_consistent(api, user):
     add_item(api, user, 1, 7)
     assert count_of(api, user, 1) == 7
 
 
-@pytest.mark.case_id("TC-INV-021")
+@pytest.mark.case_id("TC-INV-022")
 def test_item_id_type_error(api, user):
     r = api.post("/inventory/items", json={"item_id": "abc", "count": 1},
                  headers=user["headers"])
     assert r.status_code == 422
 
 
-@pytest.mark.case_id("TC-INV-022")
+@pytest.mark.case_id("TC-INV-023")
 def test_float_count_rejected(api, user):
     r = api.post("/inventory/items", json={"item_id": 1, "count": 1.5},
                  headers=user["headers"])

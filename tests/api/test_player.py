@@ -26,7 +26,7 @@ def test_exp_boundaries(api, user, amount, level, exp):
     assert (body["level"], body["exp"]) == (level, exp)
 
 
-@pytest.mark.case_id("TC-PLY-003")
+@pytest.mark.case_id("TC-PLY-006")
 @pytest.mark.parametrize("amount", [0, -50])
 def test_exp_non_positive_rejected(api, user, amount):
     r = api.post("/player/exp", json={"amount": amount}, headers=user["headers"])
@@ -35,20 +35,20 @@ def test_exp_non_positive_rejected(api, user, amount):
     assert api.get("/player", headers=user["headers"]).json()["exp"] == 0
 
 
-@pytest.mark.case_id("TC-PLY-004")
+@pytest.mark.case_id("TC-PLY-009")
 def test_exp_over_single_limit(api, user):
     r = api.post("/player/exp", json={"amount": 1001}, headers=user["headers"])
     assert r.status_code == 400
     assert code_of(r) == "EXP_AMOUNT_TOO_LARGE"
 
 
-@pytest.mark.case_id("TC-PLY-005")
+@pytest.mark.case_id("TC-PLY-010")
 def test_exp_type_invalid(api, user):
     r = api.post("/player/exp", json={"amount": "abc"}, headers=user["headers"])
     assert r.status_code == 422
 
 
-@pytest.mark.case_id("TC-PLY-006")
+@pytest.mark.case_id("TC-PLY-011")
 def test_level_cap_at_60(api, user):
     for _ in range(5):
         api.post("/player/exp", json={"amount": 1000}, headers=user["headers"])
@@ -60,7 +60,7 @@ def test_level_cap_at_60(api, user):
     assert body["exp"] == 0
 
 
-@pytest.mark.case_id("TC-PLY-007")
+@pytest.mark.case_id("TC-PLY-012")
 def test_no_overflow_at_max_level(api, user):
     for _ in range(6):
         api.post("/player/exp", json={"amount": 1000}, headers=user["headers"])
@@ -70,7 +70,7 @@ def test_no_overflow_at_max_level(api, user):
         assert body["exp"] >= 0
 
 
-@pytest.mark.case_id("TC-PLY-008")
+@pytest.mark.case_id("TC-PLY-013")
 def test_concurrent_exp_no_lost_update(api, user):
     def hit(_):
         return api.post("/player/exp", json={"amount": 10}, headers=user["headers"]).status_code
@@ -82,14 +82,14 @@ def test_concurrent_exp_no_lost_update(api, user):
     assert (body["level"], body["exp"]) in [(2, 0), (1, 100)]
 
 
-@pytest.mark.case_id("TC-PLY-009")
+@pytest.mark.case_id("TC-PLY-014")
 def test_player_requires_token(api):
     r = api.get("/player")
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_MISSING"
 
 
-@pytest.mark.case_id("TC-PLY-010")
+@pytest.mark.case_id("TC-PLY-015")
 def test_player_returns_own_data_only(api, user, user2):
     body = api.get("/player", headers=user2["headers"]).json()
     assert body["user_id"] == user2["id"]

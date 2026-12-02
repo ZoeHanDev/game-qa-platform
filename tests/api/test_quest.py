@@ -137,7 +137,7 @@ def test_complete_level_boundary(api, user, level, ok):
         assert code_of(r) == "QUEST_CONDITION_UNMET"
 
 
-@pytest.mark.case_id("TC-QST-013")
+@pytest.mark.case_id("TC-QST-014")
 def test_claim_success(api, user):
     complete_quest(api, user)
     r = claim(api, user)
@@ -147,7 +147,7 @@ def test_claim_success(api, user):
     assert quests(api, user)[2]["claim_count"] == 1
 
 
-@pytest.mark.case_id("TC-QST-014")
+@pytest.mark.case_id("TC-QST-015")
 def test_claim_twice_rejected(api, user):
     complete_quest(api, user)
     claim(api, user)
@@ -157,7 +157,7 @@ def test_claim_twice_rejected(api, user):
     assert bag(api, user)[2] == 1
 
 
-@pytest.mark.case_id("TC-QST-015")
+@pytest.mark.case_id("TC-QST-016")
 def test_claim_before_complete(api, user):
     accept(api, user, 3)
     r = claim(api, user, 3)
@@ -166,14 +166,14 @@ def test_claim_before_complete(api, user):
     assert 3 not in bag(api, user)
 
 
-@pytest.mark.case_id("TC-QST-016")
+@pytest.mark.case_id("TC-QST-017")
 def test_claim_without_accept(api, user):
     r = claim(api, user, 3)
     assert r.status_code == 409
     assert code_of(r) == "QUEST_STATE_CONFLICT"
 
 
-@pytest.mark.case_id("TC-QST-017")
+@pytest.mark.case_id("TC-QST-018")
 def test_concurrent_claim_only_one_wins(api, user):
     complete_quest(api, user)
 
@@ -187,7 +187,7 @@ def test_concurrent_claim_only_one_wins(api, user):
     assert quests(api, user)[2]["claim_count"] == 1
 
 
-@pytest.mark.case_id("TC-QST-018")
+@pytest.mark.case_id("TC-QST-019")
 def test_reward_log_written(api, user):
     complete_quest(api, user)
     claim(api, user)
@@ -196,7 +196,7 @@ def test_reward_log_written(api, user):
     assert bag(api, user)[2] == 1
 
 
-@pytest.mark.case_id("TC-QST-019")
+@pytest.mark.case_id("TC-QST-020")
 @pytest.mark.parametrize("filled,expect_full", [(49, False), (50, True)])
 def test_claim_bag_capacity_boundary(api, user, filled, expect_full):
     add_item(api, user, 1, filled)
@@ -214,7 +214,7 @@ def test_claim_bag_capacity_boundary(api, user, filled, expect_full):
         assert inv["used"] == 50
 
 
-@pytest.mark.case_id("TC-QST-020")
+@pytest.mark.case_id("TC-QST-022")
 def test_repeatable_quest_cycle(api, user):
     accept(api, user, 3)
     add_exp(api, user, 100)                      # 升到 2 级，满足任务 3 门槛
@@ -227,7 +227,7 @@ def test_repeatable_quest_cycle(api, user):
     assert r.json()["claim_count"] == 2
 
 
-@pytest.mark.case_id("TC-QST-021")
+@pytest.mark.case_id("TC-QST-024")
 def test_state_machine_order(api, user):
     seq = []
     seq.append(quests(api, user)[2]["state"])
@@ -241,21 +241,21 @@ def test_state_machine_order(api, user):
     assert seq == ["idle", "accepted", "completed", "claimed"]
 
 
-@pytest.mark.case_id("TC-QST-022")
+@pytest.mark.case_id("TC-QST-025")
 def test_skip_accept_illegal(api, user):
     r = complete(api, user, 3)
     assert r.status_code == 409
     assert quests(api, user)[3]["state"] == "idle"
 
 
-@pytest.mark.case_id("TC-QST-023")
+@pytest.mark.case_id("TC-QST-026")
 def test_players_isolated(api, user, user2):
     complete_quest(api, user)
     claim(api, user)
     assert quests(api, user2)[2]["state"] == "idle"
 
 
-@pytest.mark.case_id("TC-QST-024")
+@pytest.mark.case_id("TC-QST-027")
 def test_accept_ignores_foreign_user_id(api, user, user2):
     r = api.post(f"/quests/2/accept?user_id={user2['id']}", headers=user["headers"])
     assert r.status_code == 200
@@ -263,7 +263,7 @@ def test_accept_ignores_foreign_user_id(api, user, user2):
     assert quests(api, user2)[2]["state"] == "idle"
 
 
-@pytest.mark.case_id("TC-QST-025")
+@pytest.mark.case_id("TC-QST-028")
 def test_bag_and_claim_consistent(api, user):
     complete_quest(api, user)
     claim(api, user)
@@ -272,7 +272,7 @@ def test_bag_and_claim_consistent(api, user):
     assert inv["items"][0]["count"] == 1
 
 
-@pytest.mark.case_id("TC-QST-026")
+@pytest.mark.case_id("TC-QST-030")
 def test_quest_list_response_time(api, user):
     import time
     start = time.perf_counter()

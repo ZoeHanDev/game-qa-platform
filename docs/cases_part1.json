@@ -702,5 +702,21 @@
   "auto": "是",
   "status": "未执行",
   "defect": "BUG-006"
+ },
+ {
+  "id": "TC-AUTH-030",
+  "module": "账号",
+  "feature": "注册",
+  "title": "并发 10 次注册同名账号只成功 1 个",
+  "priority": "P1",
+  "type": "并发",
+  "pre": "race_same 账号不存在",
+  "steps": "1. 10 个线程同时注册 race_same 2. 统计状态码",
+  "data": "username=race_same, password=Passw0rd1 ×10",
+  "expected": "恰好 1 个 201；其余 9 个 409 USER_EXISTS；不出现 500",
+  "api": "POST /auth/register",
+  "auto": "是",
+  "status": "未执行",
+  "defect": "BUG-007"
  }
 ]

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1320px; height: 860px; background: #ffffff; color: #1f2937;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    padding: 34px 40px 28px;
+  }
+  .title { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .title h1 { font-size: 26px; letter-spacing: .5px; }
+  .title span { font-size: 13px; color: #6b7280; }
+  .sub { font-size: 13px; color: #6b7280; margin-bottom: 22px; }
+
+  .layer { border: 1px solid #d9e0ec; border-radius: 12px; padding: 14px 16px 16px; background: #fbfcfe; }
+  .layer + .layer { margin-top: 0; }
+  .layer-title { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4b5563; margin-bottom: 12px; }
+  .layer-title b { color: #1f2937; font-size: 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f6fed; }
+  .dot.g { background: #12a37a; } .dot.o { background: #e08a1e; }
+
+  .row { display: flex; gap: 12px; }
+  .box { flex: 1; border: 1px solid #dbe3f0; background: #fff; border-radius: 10px; padding: 12px 14px; }
+  .box h3 { font-size: 14px; margin-bottom: 4px; }
+  .box p { font-size: 12px; color: #6b7280; line-height: 1.5; }
+  .box .num { font-size: 20px; font-weight: 700; color: #2f6fed; margin-right: 4px; }
+  .box.accent { border-color: #bcd0f7; background: #f5f9ff; }
+  .box.warn { border-color: #f3d6a8; background: #fffaf1; }
+
+  .chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { font-size: 12px; color: #34466b; background: #eef3fd; border: 1px solid #d7e3fb; border-radius: 999px; padding: 3px 10px; }
+  .chip.o { background: #fff6e8; border-color: #f5dbb0; color: #8a5a13; }
+
+  .flow { display: flex; align-items: center; justify-content: center; height: 34px; color: #8aa0c4; font-size: 12px; gap: 10px; }
+  .flow .line { width: 2px; height: 18px; background: #cdd8ea; }
+  .flow .label { border: 1px dashed #cdd8ea; border-radius: 999px; padding: 2px 12px; background: #fff; }
+
+  .bottom { display: flex; gap: 14px; margin-top: 14px; align-items: stretch; }
+  .db { flex: 1.35; }
+  .out { flex: 1; border: 1px solid #cfe9dd; background: #f6fbf8; border-radius: 12px; padding: 14px 16px; }
+  .out h3 { font-size: 14px; margin-bottom: 8px; }
+  .out ul { list-style: none; }
+  .out li { font-size: 12px; color: #4b5563; line-height: 1.9; }
+  .out li b { color: #12a37a; font-weight: 600; }
+  .foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 12px; color: #8a94a6; }
+  .kpi { display: flex; gap: 18px; font-size: 12px; color: #4b5563; }
+  .kpi b { color: #1f2937; font-size: 15px; }
+</style>
+</head>
+<body>
+  <div class="title">
+    <h1>游戏功能测试与自动化平台</h1>
+    <span>自建被测系统 · 接口自动化 · 缺陷闭环 · AI 辅助</span>
+  </div>
+  <div class="sub">项目结构：测试执行层发起请求 → 被测服务处理业务并可按开关注入缺陷 → SQLite 落库 → 结果回写用例表与报告</div>
+
+  <div class="layer">
+    <div class="layer-title"><span class="dot"></span><b>测试执行层</b><span>pytest 统一调度，一条用例一次数据重置</span></div>
+    <div class="row">
+      <div class="box accent">
+        <h3>接口自动化</h3>
+        <p><span class="num">115</span>个测试函数 / 121 条用例<br>Requests 封装 + 夹具统一登录、造数、清库</p>
+      </div>
+      <div class="box">
+        <h3>UI 冒烟</h3>
+        <p><span class="num">3</span>条 Playwright 用例<br>登录渲染 / 领奖改背包 / 重复领奖报错</p>
+      </div>
+      <div class="box">
+        <h3>故障注入</h3>
+        <p><span class="num">8</span>个开关上下文<br>开启即复现缺陷，关闭回到正确行为</p>
+      </div>
+      <div class="box">
+        <h3>AI 辅助</h3>
+        <p><span class="num">5</span>条需求覆盖检查<br>生成六类草稿 + 标出现有用例缺口</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow"><div class="line"></div><span class="label">HTTP /api/v1 · Bearer Token</span><div class="line"></div></div>
+
+  <div class="layer">
+    <div class="layer-title"><span class="dot g"></span><b>被测服务（FastAPI）</b><span>19 个接口，业务规则按真实游戏后端设计</span></div>
+    <div class="row">
+      <div class="box" style="flex:1.9">
+        <h3>业务路由</h3>
+        <div class="chips">
+          <span class="chip">账号：注册 / 登录 / 锁定 / 登出</span>
+          <span class="chip">角色：等级 / 经验 / 升级</span>
+          <span class="chip">任务：接取 → 完成 → 领奖</span>
+          <span class="chip">背包：容量 / 叠加 / 使用 / 丢弃</span>
+          <span class="chip">奖励：每日一领</span>
+          <span class="chip">管理：故障开关 / 重置</span>
+        </div>
+      </div>
+      <div class="box warn" style="flex:1">
+        <h3>鉴权</h3>
+        <p>pbkdf2 加盐存储 · Token 120 分钟<br>连续失败 5 次锁定账号</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow"><div class="line"></div><span class="label">事务内校验：BEGIN IMMEDIATE，检查与写入同一把锁</span><div class="line"></div></div>
+
+  <div class="bottom">
+    <div class="layer db">
+      <div class="layer-title"><span class="dot o"></span><b>数据层（SQLite · WAL）</b><span>8 张表，重置语义可复现</span></div>
+      <div class="chips">
+        <span class="chip">users</span><span class="chip">tokens</span><span class="chip">players</span>
+        <span class="chip">items</span><span class="chip">inventory</span><span class="chip">quests</span>
+        <span class="chip">player_quests</span><span class="chip">reward_log</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.6">
+        容量按道具总数量 50 计；经验满 100 升级，等级上限 60；任务按等级门槛校验，领奖幂等
+      </p>
+    </div>
+    <div class="out">
+      <div class="layer-title" style="margin-bottom:6px"><span class="dot g"></span><b>产出物</b></div>
+      <ul>
+        <li><b>测试报告.html</b>　pytest-html 自包含，逐条耗时</li>
+        <li><b>execution.json</b>　用例 ID → 结果，回填用例表</li>
+        <li><b>测试用例.xlsx</b>　125 条 + 执行状态 + 统计页</li>
+        <li><b>缺陷记录.md</b>　6 个真实缺陷，复现到回归</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="kpi">
+      <span>用例 <b>125</b></span>
+      <span>可自动化 <b>121</b></span>
+      <span>通过率 <b>100%</b></span>
+      <span>全量耗时 <b>83s</b></span>
+      <span>修复缺陷 <b>6</b></span>
+    </div>
+    <div>数据来自 2026.12 最后一次全量运行</div>
+  </div>
+</body>
+</html>

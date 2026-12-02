@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm 14mm 12mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; color: #1f2937; font-size: 10.5pt; line-height: 1.6; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-size: 20pt; letter-spacing: .5px; }
+  h1 small { display: block; font-size: 9.5pt; color: #6b7280; font-weight: 400; margin-top: 4px; }
+  .lead { margin-top: 10px; font-size: 10pt; color: #374151; }
+  .kpis { display: flex; gap: 8px; margin: 12px 0 14px; }
+  .kpi { flex: 1; border: 1px solid #dbe3f0; background: #fbfcfe; border-radius: 8px; padding: 8px 10px; }
+  .kpi span { display: block; font-size: 8.5pt; color: #6b7280; }
+  .kpi b { font-size: 15pt; color: #2f6fed; }
+  img { width: 100%; border: 1px solid #e3e8f2; border-radius: 6px; }
+  .fig-ui img { height: 118mm; width: auto; display: block; }
+  .fig-res img { height: 96mm; width: auto; display: block; }
+  .cap { font-size: 8.5pt; color: #8a94a6; margin: 4px 0 12px; }
+  h2 { font-size: 12pt; margin: 14px 0 6px; padding-left: 8px; border-left: 3px solid #2f6fed; }
+  ol { margin: 6px 0 0 18px; }
+  li { margin-bottom: 5px; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f6fb; padding: 1px 5px; border-radius: 4px; }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .note { font-size: 9pt; color: #6b7280; margin-top: 6px; }
+  .quote { border-left: 3px solid #12a37a; background: #f6fbf8; padding: 8px 12px; font-size: 9.5pt; color: #374151; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <h1>游戏功能测试与自动化平台
+    <small>个人项目 · 测试开发　|　马子涵　|　2026.11–2026.12</small>
+  </h1>
+  <div class="lead">
+    自建一个带故障注入的游戏 Mock 服务（19 个接口），用 pytest 把 121 条可自动化用例全部跑通，
+    并完成「缺陷注入 → 自动化报红 → 定位 → 修复 → 回归」的完整闭环。
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>用例总数</span><b>125</b></div>
+    <div class="kpi"><span>可自动化 / 已通过</span><b>121</b></div>
+    <div class="kpi"><span>pytest 用例</span><b>119</b></div>
+    <div class="kpi"><span>全量耗时</span><b>83s</b></div>
+    <div class="kpi"><span>修复缺陷</span><b>6</b></div>
+  </div>
+  <img src="images/01_架构图.png" alt="架构图">
+  <div class="cap">图 1　三层结构：测试执行层 → 被测服务（FastAPI）→ 数据层（SQLite），结果回写用例表与报告</div>
+
+  <h2>这个项目解决了什么</h2>
+  <ol>
+    <li><b>没有真实游戏后端，就自己造一个。</b>账号、角色、任务、背包、奖励五套业务规则按真实后端设计，容量、等级、锁定、幂等这些最容易出问题的点全部覆盖。</li>
+    <li><b>用例不是凭感觉写的。</b>125 条用例分模块、分优先级、分类型（正向/异常/边界/权限/并发），每条有前置、步骤、数据、预期和关联接口。</li>
+    <li><b>每一条用例都能被证明「抓得到问题」。</b>服务内置 8 个故障开关，打开即复现一类线上缺陷，关掉回到正确行为。</li>
+    <li><b>缺陷闭环，不是交一堆脚本。</b>6 个真实缺陷都有复现步骤、根因、修复方案和回归用例。</li>
+  </ol>
+</div>
+
+<div class="page">
+  <h2>被测系统的 UI 层（3 条 Playwright 冒烟）</h2>
+  <div class="fig-ui"><img src="images/02_UI页面.png" alt="UI 冒烟"></div>
+  <div class="cap">图 2　登录 → 接取 → 完成 → 领奖全链路，背包由 0/50 变为 2/50，提示「领取成功，获得 2 个道具」</div>
+
+  <h2>全量执行结果</h2>
+  <div class="fig-res"><img src="images/03_执行结果.png" alt="执行结果"></div>
+  <div class="cap">图 3　121 条用例记录全部通过，pytest 用例 119 个，单条平均 0.123 秒</div>
+</div>
+
+<div class="page">
+  <h2>面试可以主动讲的两件事</h2>
+  <ol>
+    <li><b>并发领奖重复发奖。</b>5 线程同时领奖，期望只成功 1 次，实测出现 2 次 200。根因是「读状态做校验」在事务外，两个请求同时通过校验。修复是把 <code>BEGIN IMMEDIATE</code> 提到读之前，校验与写入同一把锁；修好后连跑 8 轮无失败，并把缺陷版本保留成开关用于演示。</li>
+    <li><b>并发错误登录绕过 5 次锁定。</b>需求覆盖检查发现账号模块 28 条用例全是串行场景，补写并发用例后测出：失败计数是「读-改-写」，并发时互相覆盖，正确密码仍能登录。修复前连跑 3 次 3 次失败，修复后稳定通过。</li>
+  </ol>
+
+  <div class="quote">
+    两条都不是「脚本跑绿」，而是脚本把资损级竞态逼了出来——这是我认为测试开发最有价值的部分。
+  </div>
+
+  <h2>8 个故障开关（现场演示用）</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-top:6px">
+    <tr style="background:#f7f9fd;color:#6b7280">
+      <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #d9e0ec">开关</th>
+      <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #d9e0ec">模拟的缺陷</th>
+      <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #d9e0ec">观测现象</th>
+    </tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">duplicate_claim</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">领奖缺幂等</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">同一任务可领两次，claim_count 变 2</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">race_claim</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">检查与写入分离</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">5 线程并发出现 2 次成功</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">negative_reward</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">奖励数量未校验符号</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">领奖后道具反而减少</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">overflow</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">背包未校验容量</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">道具数超 50 仍写入成功</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">weak_password</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">密码强度校验缺失</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">123456 可以注册</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">unbounded_exp</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">经验增量缺上限</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">单次加 99999 经验不被拒</td></tr>
+    <tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">no_auth</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">鉴权被跳过</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f7">无 token 也能读他人数据</td></tr>
+    <tr><td style="padding:5px 8px">token_expired</td><td style="padding:5px 8px">过期判定失效</td><td style="padding:5px 8px">过期 token 仍可访问</td></tr>
+  </table>
+
+  <h2>如何复现</h2>
+  <ol>
+    <li><code>pip install -r requirements.txt</code></li>
+    <li>启动服务：<code>cd server &amp;&amp; python -m uvicorn app.main:app --port 8000</code>，UI 在 <code>/ui/</code>，接口文档在 <code>/docs</code></li>
+    <li>全量自动化：<code>python -m pytest tests --html=docs/测试报告.html --self-contained-html</code></li>
+    <li>故障演示：<code>POST /api/v1/_faults/duplicate_claim</code> 打开开关 → 重跑领奖用例 → 报红；关掉即转绿</li>
+  </ol>
+
+  <div class="note">
+    交付物：测试计划、125 条用例表（含执行状态与统计页）、6 条缺陷记录、pytest-html 报告、执行结果 JSON、规则引擎版 AI 用例生成工具。
+  </div>
+</div>
+
+</body>
+</html>

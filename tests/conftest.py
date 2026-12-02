@@ -113,6 +113,11 @@ CASE_MAP = {
     "test_add_then_query_consistent": ["TC-INV-021"],
     "test_item_id_type_error": ["TC-INV-022"],
     "test_float_count_rejected": ["TC-INV-023", "TC-INV-024"],
+
+    # 界面冒烟（Playwright，见 tests/ui）
+    "test_login_shows_player_and_quests": ["TC-UI-001"],
+    "test_claim_reward_updates_bag": ["TC-UI-002"],
+    "test_duplicate_claim_shows_error": ["TC-UI-003"],
     # 奖励
     "test_daily_reward_first_claim": ["TC-RWD-001"],
     "test_daily_reward_twice": ["TC-RWD-002"],
@@ -305,7 +310,14 @@ def pytest_sessionfinish(session, exitstatus):
         return
     REPORT_DIR.mkdir(exist_ok=True)
     out = REPORT_DIR / "execution.json"
-    out.write_text(json.dumps(CASE_RESULTS, ensure_ascii=False, indent=1), encoding="utf-8")
+    merged = {}
+    if out.exists():
+        try:
+            merged = json.loads(out.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            merged = {}
+    merged.update(CASE_RESULTS)  # 只跑子集时保留其他模块的历史结果
+    out.write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
     passed = sum(1 for r in CASE_RESULTS.values() if r["status"] == "通过")
     print(f"\n[执行结果] 共 {len(CASE_RESULTS)} 条，通过 {passed}，失败 {len(CASE_RESULTS) - passed}")
     print(f"[执行结果] 明细已写入 {out}")

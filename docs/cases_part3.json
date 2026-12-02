@@ -766,5 +766,53 @@
   "auto": "是",
   "status": "未执行",
   "defect": ""
+ },
+ {
+  "id": "TC-UI-001",
+  "module": "界面",
+  "feature": "登录",
+  "title": "登录后角色卡与任务列表正确渲染",
+  "priority": "P0",
+  "type": "正向",
+  "pre": "服务已启动，数据已重置",
+  "steps": "1. 打开 /ui/ 2. 输入 tester/Passw0rd1 3. 点击登录",
+  "data": "tester / Passw0rd1",
+  "expected": "角色卡显示 Lv.1、金币 0；任务列表 3 条且状态均为未接取；背包 0/50",
+  "api": "GET /ui/",
+  "auto": "是",
+  "status": "未执行",
+  "defect": ""
+ },
+ {
+  "id": "TC-UI-002",
+  "module": "界面",
+  "feature": "领奖",
+  "title": "接取→完成→领奖全链路，背包数量增加",
+  "priority": "P0",
+  "type": "正向",
+  "pre": "已登录",
+  "steps": "1. 任务 1 点接取 2. 点完成 3. 点领奖",
+  "data": "quest_id=1",
+  "expected": "状态依次为 进行中→待领奖→已完成；提示领取成功；背包出现道具#1 ×2；已用 2/50",
+  "api": "POST /quests/1/claim",
+  "auto": "是",
+  "status": "未执行",
+  "defect": ""
+ },
+ {
+  "id": "TC-UI-003",
+  "module": "界面",
+  "feature": "领奖",
+  "title": "重复领奖前端提示已领取且不重复发奖",
+  "priority": "P1",
+  "type": "异常",
+  "pre": "任务 1 已领奖",
+  "steps": "1. 再次点击任务 1 的领奖按钮",
+  "data": "quest_id=1",
+  "expected": "错误提示含「已领取」与 REWARD_ALREADY_CLAIMED；背包道具仍为 ×2",
+  "api": "POST /quests/1/claim",
+  "auto": "是",
+  "status": "未执行",
+  "defect": ""
  }
 ]

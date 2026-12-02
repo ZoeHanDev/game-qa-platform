@@ -4,7 +4,11 @@
 接口文档：http://127.0.0.1:8000/docs
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .db import init_db
 from .faults import reset as reset_faults
@@ -29,6 +33,15 @@ def _startup() -> None:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
+app.mount("/ui", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
+
+
+@app.get("/")
+def index():
+    return RedirectResponse("/ui/")
 
 
 @app.post("/api/v1/_reset")

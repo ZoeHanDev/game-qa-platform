@@ -194,3 +194,20 @@ def test_profile_with_bad_auth_scheme(api):
     r = api.get("/auth/profile", headers={"Authorization": "Basic xxx"})
     assert r.status_code == 401
     assert code_of(r) == "TOKEN_MISSING"
+
+
+@pytest.mark.case_id("TC-AUTH-029")
+def test_concurrent_wrong_password_still_locks(api):
+    """并发错误登录不能绕过 5 次锁定（失败计数是读-改-写，必须同事务）。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bad_login(_):
+        return api.post("/auth/login", json={"username": "tester", "password": "WrongPass1"})
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        results = list(pool.map(bad_login, range(5)))
+    assert all(r.status_code in (401, 423) for r in results)
+
+    r = api.post("/auth/login", json={"username": "tester", "password": "Passw0rd1"})
+    assert r.status_code == 423
+    assert code_of(r) == "ACCOUNT_LOCKED"

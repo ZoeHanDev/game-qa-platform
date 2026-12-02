@@ -53,26 +53,39 @@ def register(body: RegisterIn):
 @router.post("/login")
 def login(body: LoginIn):
     with db() as conn:
-        row = conn.execute("SELECT * FROM users WHERE username = ?", (body.username,)).fetchone()
-        if not row:
-            raise ApiError(401, "BAD_CREDENTIALS", "用户名或密码错误")
-        if row["status"] == "locked":
-            raise ApiError(423, "ACCOUNT_LOCKED", "连续失败次数过多，账号已锁定")
-
-        if not verify(body.password, row["salt"], row["password_hash"]):
-            fail = row["fail_count"] + 1
-            status = "locked" if fail >= MAX_FAIL else "active"
-            conn.execute("UPDATE users SET fail_count = ?, status = ? WHERE id = ?",
-                         (fail, status, row["id"]))
-            if status == "locked":
+        # 先取写锁再读：失败计数是「读-改-写」，不放在同一事务里会丢失更新，
+        # 并发错误登录就能绕过 5 次锁定（BUG-006）。
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = conn.execute("SELECT * FROM users WHERE username = ?",
+                               (body.username,)).fetchone()
+            if not row:
+                raise ApiError(401, "BAD_CREDENTIALS", "用户名或密码错误")
+            if row["status"] == "locked":
                 raise ApiError(423, "ACCOUNT_LOCKED", "连续失败次数过多，账号已锁定")
-            raise ApiError(401, "BAD_CREDENTIALS", "用户名或密码错误")
 
-        conn.execute("UPDATE users SET fail_count = 0 WHERE id = ?", (row["id"],))
-        token = new_token()
-        exp = expires_at()
-        conn.execute("INSERT INTO tokens(token, user_id, expires_at) VALUES (?,?,?)",
-                     (token, row["id"], exp))
+            if not verify(body.password, row["salt"], row["password_hash"]):
+                fail = row["fail_count"] + 1
+                status = "locked" if fail >= MAX_FAIL else "active"
+                conn.execute("UPDATE users SET fail_count = ?, status = ? WHERE id = ?",
+                             (fail, status, row["id"]))
+                conn.execute("COMMIT")
+                if status == "locked":
+                    raise ApiError(423, "ACCOUNT_LOCKED", "连续失败次数过多，账号已锁定")
+                raise ApiError(401, "BAD_CREDENTIALS", "用户名或密码错误")
+
+            conn.execute("UPDATE users SET fail_count = 0 WHERE id = ?", (row["id"],))
+            token = new_token()
+            exp = expires_at()
+            conn.execute("INSERT INTO tokens(token, user_id, expires_at) VALUES (?,?,?)",
+                         (token, row["id"], exp))
+            conn.execute("COMMIT")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except Exception:
+                pass
+            raise
     return {"token": token, "expires_at": exp, "user_id": row["id"], "username": row["username"]}
 
 

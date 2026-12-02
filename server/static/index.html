@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>游戏测试平台 · Mock 客户端</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #182031; --panel-2: #1f2940; --line: #2b3852;
+    --text: #e8eef7; --sub: #93a4bf; --accent: #4f8cff; --ok: #35c07a; --warn: #f0a638; --bad: #ef5b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #1b2740 0%, var(--bg) 60%);
+         color: var(--text); font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif; min-height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
+  header .tag { color: var(--sub); font-size: 12px; }
+  main { max-width: 1080px; margin: 24px auto 60px; padding: 0 20px; display: grid;
+         grid-template-columns: 300px 1fr; gap: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card h2 { font-size: 13px; color: var(--sub); font-weight: 600; margin: 0 0 14px; letter-spacing: 1px; }
+  label { display: block; font-size: 12px; color: var(--sub); margin: 10px 0 6px; }
+  input { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+          background: var(--panel-2); color: var(--text); outline: none; }
+  input:focus { border-color: var(--accent); }
+  button { cursor: pointer; border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px;
+           background: var(--accent); color: #fff; transition: .15s; }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--sub); }
+  .full { width: 100%; margin-top: 16px; }
+  .stat { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+  .stat:last-child { border-bottom: 0; }
+  .stat span:first-child { color: var(--sub); }
+  .stat b { font-size: 16px; }
+  .quest { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+           padding: 14px; margin-bottom: 12px; }
+  .quest .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .quest .name { font-weight: 600; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--sub); }
+  .badge.idle { color: var(--sub); } .badge.accepted { color: var(--warn); border-color: #5a4520; }
+  .badge.completed { color: var(--accent); border-color: #26406e; }
+  .badge.claimed { color: var(--ok); border-color: #21503a; }
+  .quest .meta { color: var(--sub); font-size: 12px; margin: 8px 0 10px; }
+  .quest .ops { display: flex; gap: 8px; }
+  .bag-item { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .bag-item:last-child { border-bottom: 0; }
+  .muted { color: var(--sub); font-size: 12px; }
+  #toast { position: fixed; right: 24px; bottom: 24px; max-width: 380px; padding: 12px 16px;
+           border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line);
+           box-shadow: 0 10px 30px rgba(0,0,0,.45); opacity: 0; transform: translateY(8px);
+           transition: .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.ok { border-color: #21503a; } #toast.err { border-color: #5c2833; }
+  #toast b { display: block; font-size: 13px; margin-bottom: 2px; }
+  #toast code { color: var(--sub); font-size: 11px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>游戏核心功能 · Mock 客户端</h1>
+  <span class="tag">被测系统 UI 层 · 仅用于 UI 冒烟演示</span>
+</header>
+
+<main>
+  <section>
+    <div class="card" id="login-card">
+      <h2>登录</h2>
+      <label for="username">账号</label>
+      <input id="username" data-testid="username" value="tester" autocomplete="off" />
+      <label for="password">密码</label>
+      <input id="password" data-testid="password" type="password" value="Passw0rd1" />
+      <button class="full" id="login-btn" data-testid="login-btn">登录</button>
+      <p class="muted" style="margin-top:12px">默认账号 tester / Passw0rd1</p>
+    </div>
+
+    <div class="card hidden" id="player-card" style="margin-top:16px">
+      <h2>角色信息</h2>
+      <div class="stat"><span>昵称</span><b id="player-name" data-testid="player-name">-</b></div>
+      <div class="stat"><span>等级</span><b id="player-level" data-testid="player-level">-</b></div>
+      <div class="stat"><span>经验</span><b id="player-exp" data-testid="player-exp">-</b></div>
+      <div class="stat"><span>金币</span><b id="player-gold" data-testid="player-gold">-</b></div>
+      <button class="ghost full" id="logout-btn">退出登录</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>任务列表</h2>
+      <div id="quest-list" data-testid="quest-list"><p class="muted">登录后加载</p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>背包</h2>
+      <p class="muted" id="bag-summary" data-testid="bag-summary">-</p>
+      <div id="bag-list" data-testid="bag-list"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" data-testid="toast"><b></b><code></code></div>
+
+<script>
+const API = "/api/v1";
+let TOKEN = "";
+let PLAYER = null;
+
+const $ = (id) => document.getElementById(id);
+const STATE_TEXT = { idle: "未接取", accepted: "进行中", completed: "待领奖", claimed: "已完成" };
+
+function toast(title, code, kind) {
+  const el = $("toast");
+  el.querySelector("b").textContent = title;
+  el.querySelector("code").textContent = code || "";
+  el.className = "show " + (kind || "ok");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => (el.className = ""), 2600);
+}
+
+async function call(method, path, body) {
+  const opt = { method, headers: { "Content-Type": "application/json" } };
+  if (TOKEN) opt.headers.Authorization = "Bearer " + TOKEN;
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const resp = await fetch(API + path, opt);
+  let data = null;
+  try { data = await resp.json(); } catch (e) { data = null; }
+  if (!resp.ok) {
+    const d = (data && data.detail) || {};
+    const err = new Error(d.message || ("HTTP " + resp.status));
+    err.code = d.code || ("HTTP_" + resp.status);
+    throw err;
+  }
+  return data;
+}
+
+async function loadPlayer() {
+  PLAYER = await call("GET", "/player");
+  $("player-name").textContent = $("username").value;
+  $("player-level").textContent = "Lv." + PLAYER.level;
+  $("player-exp").textContent = PLAYER.exp + " / 100";
+  $("player-gold").textContent = PLAYER.gold;
+}
+
+async function loadQuests() {
+  const data = await call("GET", "/quests");
+  const box = $("quest-list");
+  box.innerHTML = "";
+  data.quests.forEach((q) => {
+    const div = document.createElement("div");
+    div.className = "quest";
+    div.dataset.testid = "quest-" + q.id;
+    div.dataset.questId = q.id;
+    div.innerHTML = `
+      <div class="head">
+        <span class="name">${q.title}</span>
+        <span class="badge ${q.state}" data-testid="quest-${q.id}-state">${STATE_TEXT[q.state] || q.state}</span>
+      </div>
+      <div class="meta">需等级 Lv.${q.need_level} · 奖励 道具#${q.reward.item_id} × ${q.reward.count}</div>
+      <div class="ops">
+        <button data-act="accept" data-testid="quest-${q.id}-accept">接取</button>
+        <button data-act="complete" data-testid="quest-${q.id}-complete">完成</button>
+        <button data-act="claim" data-testid="quest-${q.id}-claim">领奖</button>
+      </div>`;
+    box.appendChild(div);
+  });
+}
+
+async function loadBag() {
+  const data = await call("GET", "/inventory");
+  $("bag-summary").textContent = `已用 ${data.used} / ${data.capacity}`;
+  const box = $("bag-list");
+  box.innerHTML = data.items.length ? "" : '<p class="muted">背包是空的</p>';
+  data.items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "bag-item";
+    row.dataset.testid = "bag-item-" + it.item_id;
+    row.innerHTML = `<span>${it.name || ("道具#" + it.item_id)}</span><b>× ${it.count}</b>`;
+    box.appendChild(row);
+  });
+}
+
+async function refresh() {
+  await loadPlayer();
+  await loadQuests();
+  await loadBag();
+}
+
+async function act(questId, action) {
+  const path = { accept: "accept", complete: "complete", claim: "claim" }[action];
+  try {
+    const r = await call("POST", `/quests/${questId}/${path}`);
+    const msg = { accept: "接取成功", complete: "任务完成", claim: `领取成功，获得 ${r.granted} 个道具` }[action];
+    toast(msg, "", "ok");
+    await refresh();
+  } catch (e) {
+    toast(e.message, e.code, "err");
+    await refresh().catch(() => {});
+  }
+}
+
+$("quest-list").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  const card = btn.closest(".quest");
+  act(card.dataset.questId, btn.dataset.act);
+});
+
+$("login-btn").addEventListener("click", async () => {
+  try {
+    const r = await call("POST", "/auth/login", {
+      username: $("username").value.trim(),
+      password: $("password").value,
+    });
+    TOKEN = r.token;
+    $("login-card").classList.add("hidden");
+    $("player-card").classList.remove("hidden");
+    toast("登录成功", "", "ok");
+    await refresh();
+  } catch (e) {
+    toast(e.message, e.code, "err");
+  }
+});
+
+$("logout-btn").addEventListener("click", async () => {
+  try { await call("POST", "/auth/logout"); } catch (e) {}
+  TOKEN = "";
+  $("player-card").classList.add("hidden");
+  $("login-card").classList.remove("hidden");
+  $("quest-list").innerHTML = '<p class="muted">登录后加载</p>';
+  $("bag-list").innerHTML = "";
+  $("bag-summary").textContent = "-";
+});
+</script>
+</body>
+</html>
